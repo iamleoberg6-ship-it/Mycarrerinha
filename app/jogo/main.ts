@@ -61,6 +61,8 @@ import { decidirMesJogo, franquiaJogo, escolherProjeto, veteranosMentores, pedir
 import { superacaoDe, curvaDoJogador, PROJETOS, metaEtapa, podeEsticar, LIMITE_GANHO, type Projeto } from "../../src/superacao";
 import { NOME_CURVA, TEXTO_CURVA } from "../../src/curvas";
 import { EMPRESAS, INVEST, CUSTO_ASSESSOR, patrimonioInvestido, type TipoEmpresa, type TipoInvest, type AcaoEmpresa } from "../../src/negocios";
+import { corretoraHtml, resumoCorretora, BANCOS, type TelaBolsa } from "./corretora";
+import { bolsaDe, comprarAtivo, venderAtivo, aplicarRendaFixa, resgatarRendaFixa, semanaAbsJogo as semanaAbsB } from "../../src/jogo";
 import { STAFF, NOME_PARTE, idadeDoCorpo, previsaoAltoNivel, rotuloCorpo, custoEquipe, type Staff, type ParteCorpo } from "../../src/saude";
 import { ICONE_ORIGEM, NOME_ORIGEM } from "../../src/agenda";
 import { NOME_TOM } from "../../src/conversas";
@@ -1395,6 +1397,32 @@ function blocoGestao(e: { uid: string; tipo: TipoEmpresa; unidades?: number; dec
   return `<div class="emp-gestao"><p class="sub">Decisão deste mês: <b>${dec ? esc(dec.nome) : "nenhuma (negócio segue como está)"}</b></p><div class="rel-acoes" style="margin-left:0">${botoes}</div>${franquia}</div>`;
 }
 
+let telaBolsa: TelaBolsa = { aba: "carteira", filtro: "todos" };
+function renderCorretora() {
+  if (!save) return;
+  $("telaBolsa").innerHTML = corretoraHtml(bolsaDe(save), telaBolsa, save.casa.saldo, semanaAbsB(save.carreira));
+  telaBolsa.msg = undefined;
+}
+function agirCorretora(d: DOMStringMap) {
+  if (!save) return;
+  const a = d.bolsa!, dlg = $("dlgBolsa") as HTMLDialogElement;
+  let mudou = false, topo = false;
+  const msg = (r: { ok: boolean; msg: string }) => { telaBolsa.msg = { ok: r.ok, texto: r.msg }; mudou = true; };
+  if (a === "abrir") { const b = bolsaDe(save); telaBolsa = { aba: b.rf.length || Object.keys(b.carteira).length ? "carteira" : "bolsa", filtro: "todos" }; salvar(); renderCorretora(); dlg.showModal(); dlg.scrollTop = 0; return; }
+  if (a === "fechar") { dlg.close(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (a.startsWith("aba:")) { telaBolsa = { ...telaBolsa, aba: a.slice(4) as TelaBolsa["aba"], ticker: undefined }; topo = true; }
+  else if (a.startsWith("filtro:")) telaBolsa.filtro = a.slice(7) as TelaBolsa["filtro"];
+  else if (a.startsWith("ativo:")) { telaBolsa.ticker = a.slice(6); topo = true; }
+  else if (a === "voltar") { telaBolsa.ticker = undefined; topo = true; }
+  else if (a === "comprar") msg(comprarAtivo(save, d.t!, +d.v!));
+  else if (a === "vender") msg(venderAtivo(save, d.t!, +d.f!));
+  else if (a === "aplicar") msg(aplicarRendaFixa(save, d.o!, +d.v!));
+  else if (a === "resgatar") msg(resgatarRendaFixa(save, d.u!));
+  if (mudou) salvar();
+  const y = dlg.scrollTop;
+  renderCorretora();
+  dlg.scrollTop = topo ? 0 : y;
+}
 function blocoNegocios(s: Save): string {
   const c = s.carreira, n = negociosDe(c), saldo = s.casa.saldo, inv = patrimonioInvestido(n);
   const p = n.proposta;
@@ -1414,7 +1442,10 @@ function blocoNegocios(s: Save): string {
     const i = EMPRESAS[t], pode = c.fama >= i.famaMin && saldo >= i.custo;
     return `<div class="abrir-emp${pode ? "" : " trava"}"><div><b>${esc(i.nome)}</b><small>${esc(i.desc)}</small>${c.fama < i.famaMin ? `<small class="falta">Precisa de fama ${i.famaMin}</small>` : ""}</div><button class="botao peq${pode ? "" : " sec"}" data-abrir="${t}" ${pode ? "" : "disabled"}>${dinheiro(i.custo)}</button></div>`;
   }).join("");
-  const invs = (Object.keys(INVEST) as TipoInvest[]).map((k) => `<div class="invest"><div><b>${INVEST[k].nome}</b><small>${esc(INVEST[k].desc)}</small></div><b class="inv-v">${dinheiro(n.invest[k])}</b>
+  const rc = n.bolsa ? resumoCorretora(n.bolsa) : undefined;
+  const corretora = `<button class="bl-cartao" data-bolsa="abrir"><div><b>Corretora</b><small>Ações, fundos imobiliários, Tesouro e CDBs de ${BANCOS.length - 1} bancos. Juros e preços mudam toda semana.</small></div>
+    ${rc ? `<div class="bl-cartao-num"><span>Bolsa <b class="mono">${dinheiroCurto(rc.bolsa)}</b></span><span>Renda fixa <b class="mono">${dinheiroCurto(rc.rf)}</b></span><span>Ibola <b class="mono" style="color:${rc.v1 >= 0 ? "var(--pos)" : "var(--neg)"}">${rc.v1 >= 0 ? "+" : "−"}${Math.abs(rc.v1 * 100).toFixed(1).replace(".", ",")}%</b> · juros <b class="mono">${String(rc.selic).replace(".", ",")}%</b></span></div>` : `<span class="botao peq">Abrir conta</span>`}</button>`;
+  const invs = corretora + (["cripto"] as TipoInvest[]).map((k) => `<div class="invest"><div><b>${INVEST[k].nome}</b><small>${esc(INVEST[k].desc)}</small></div><b class="inv-v">${dinheiro(n.invest[k])}</b>
     <div class="ferr-botoes">${[100_000, 1_000_000].map((v) => `<button class="chip" data-inv="${k}" data-valor="${v}" ${saldo >= v ? "" : "disabled"}>+${dinheiroCurto(v).replace(simboloAtual() + " ", "")}</button>`).join("")}${n.invest[k] > 0 ? `<button class="chip" data-inv="${k}" data-valor="-1e15">Resgatar</button>` : ""}</div></div>`).join("");
   const golpes = n.golpes.map((g) => `<div class="invest"><div><b>${esc(g.nome)}</b><small>O extrato não para de subir.</small></div><b class="inv-v" style="color:#74D394">${dinheiro(g.mostrado)}</b></div>`).join("");
   return `${prop}<div class="tiles">${tile(dinheiroCurto(saldo), "Em conta")}${tile(dinheiroCurto(inv), "Investido")}${tile(dinheiroCurto(saldo + inv), "Patrimônio")}</div>
@@ -3176,10 +3207,11 @@ function mostrarResumo(r: ResumoSemana) {
 
 // ------------------------------------------------------------------ eventos
 document.addEventListener("click", (ev) => {
-  const b = (ev.target as Element).closest<HTMLElement>("[data-rvlista],[data-rvano],[data-acao],[data-chat],[data-cena],[data-oca],[data-subvida],[data-parca],[data-afastar],[data-luxo],[data-vender-luxo],[data-hobby],[data-curso],[data-doacao],[data-staff],[data-tratar],[data-operar],[data-emp],[data-decide],[data-franq],[data-emp-pedido],[data-album],[data-ampliar-pag],[data-fechar-fig],[data-abrir-album],[data-fechar-album],[data-abrir-pacote],[data-revelar-pacote],[data-colar-pacote],[data-perfil-clube],[data-fechar-clube],[data-abrir],[data-inv],[data-propneg],[data-assessor],[data-post],[data-pauta],[data-retro],[data-retro-ir],[data-evo],[data-subjog],[data-subimp],[data-filho],[data-nomefilho],[data-subtab],[data-outras],[data-fnot],[data-relabre],[data-assinar],[data-foco],[data-int],[data-dia],[data-aba],[data-decidir],[data-pen],[data-prop],[data-agente],[data-agente-iniciar],[data-agente-resp],[data-ag-abrir],[data-ag-fechar],[data-ag-ord],[data-cons],[data-cons-iniciar],[data-evento],[data-vida],[data-patro],[data-negoc],[data-aumento],[data-vis],[data-ap],[data-abaap],[data-traje],[data-tarea],[data-tat],[data-tat-remover],[data-sair],[data-trofeu],[data-camisa],[data-rel],[data-tpos],[data-pedir-funcao],[data-mudapos],[data-sug],[data-caminho],[data-cidade],[data-convite],[data-num],[data-num-manter],[data-cel],[data-fav],[data-fam],[data-bliga],[data-bclube],[data-curtir],[data-nam],[data-vtab],[data-bbase],[data-hist],[data-irmao],[data-parente],[data-mulher],[data-ex],[data-filhoperf],[data-vmerc],[data-janela],[data-fjanela],[data-vsel],[data-semsub],[data-moeda]");
+  const b = (ev.target as Element).closest<HTMLElement>("[data-rvlista],[data-rvano],[data-acao],[data-chat],[data-cena],[data-oca],[data-subvida],[data-parca],[data-afastar],[data-luxo],[data-vender-luxo],[data-hobby],[data-curso],[data-doacao],[data-staff],[data-tratar],[data-operar],[data-emp],[data-decide],[data-franq],[data-emp-pedido],[data-album],[data-ampliar-pag],[data-fechar-fig],[data-abrir-album],[data-fechar-album],[data-abrir-pacote],[data-revelar-pacote],[data-colar-pacote],[data-perfil-clube],[data-fechar-clube],[data-abrir],[data-inv],[data-bolsa],[data-propneg],[data-assessor],[data-post],[data-pauta],[data-retro],[data-retro-ir],[data-evo],[data-subjog],[data-subimp],[data-filho],[data-nomefilho],[data-subtab],[data-outras],[data-fnot],[data-relabre],[data-assinar],[data-foco],[data-int],[data-dia],[data-aba],[data-decidir],[data-pen],[data-prop],[data-agente],[data-agente-iniciar],[data-agente-resp],[data-ag-abrir],[data-ag-fechar],[data-ag-ord],[data-cons],[data-cons-iniciar],[data-evento],[data-vida],[data-patro],[data-negoc],[data-aumento],[data-vis],[data-ap],[data-abaap],[data-traje],[data-tarea],[data-tat],[data-tat-remover],[data-sair],[data-trofeu],[data-camisa],[data-rel],[data-tpos],[data-pedir-funcao],[data-mudapos],[data-sug],[data-caminho],[data-cidade],[data-convite],[data-num],[data-num-manter],[data-cel],[data-fav],[data-fam],[data-bliga],[data-bclube],[data-curtir],[data-nam],[data-vtab],[data-bbase],[data-hist],[data-irmao],[data-parente],[data-mulher],[data-ex],[data-filhoperf],[data-vmerc],[data-janela],[data-fjanela],[data-vsel],[data-semsub],[data-moeda]");
   if (!b) return;
   const d = b.dataset;
   if (d.agAbrir !== undefined || d.agFechar !== undefined || d.agOrd !== undefined) { agirAgentesDialog(d); return; }
+  if (d.bolsa !== undefined) { agirCorretora(d); return; }
   if (d.assinar) {
     const dados = ler<DadosCriacao>(CHAVE_JOGADOR)!;
     dados.aparencia = aparenciaCompat(dados.aparencia);

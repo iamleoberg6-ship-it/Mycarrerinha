@@ -1,5 +1,6 @@
 // A carreira jogável, semana a semana. Tudo que o jogo precisa guardar fica num Save (JSON).
 // Cada sorteio usa uma semente derivada do save + semana, então recarregar a página não muda resultados.
+import { novaBolsa, semanaBolsa, comprar, vender, aplicarRF, resgatarRF, migrarInvestimentosAntigos, type EstadoBolsa } from "./bolsa.js";
 import { participantesTorneio, participantesCopa } from "./selecoes-copas.js";
 export { participantesTorneio, participantesCopa };
 import { figurinhaDeHattrick, figurinhaDeDespedida } from "./clube-vivo.js";
@@ -1672,6 +1673,13 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
   c.seguidores = semanaRedes(c.seguidores, alvoDeSeguidores(pacote, s));
   if (Math.abs(c.seguidores - seg0) >= Math.max(5000, seg0 * 0.01)) eventos.push(`${c.seguidores > seg0 ? "+" : "−"}${Math.abs(c.seguidores - seg0).toLocaleString("pt-BR")} seguidores nas redes.`);
 
+  // 4b. mercado financeiro: a semana da bolsa e da renda fixa (só para quem já abriu a corretora ou tem aplicação antiga)
+  if (c.negocios?.bolsa || (c.negocios && (c.negocios.invest.rendaFixa > 0 || c.negocios.invest.acoes > 0))) {
+    const rb = semanaBolsa(bolsaDe(s), s.semente, semanaAbsJogo(c));
+    if (rb.dividendos || rb.resgates) s.casa.saldo += Math.round(rb.dividendos + rb.resgates);
+    eventos.push(...rb.avisos);
+    for (const x of rb.noticias.slice(0, 2)) noticia(s, "dinheiro", x.titulo, x.texto);
+  }
   // 5. dinheiro no fim do mês
   let dinheiro: ResumoSemana["dinheiro"];
   if (c.semana % 4 === 3) {
@@ -2253,6 +2261,17 @@ export function nivelFundacaoJogo(s: Save, n: 0 | 1 | 2 | 3): Res {
 }
 export { temFuncao };
 export const negociosDe = (c: Carreira): EstadoNegocios => (c.negocios ??= novoNegocios());
+/** A corretora do jogador (bolsa e renda fixa): nasce na primeira vez e traz junto o dinheiro das aplicações antigas. */
+export function bolsaDe(s: Save): EstadoBolsa {
+  const n = negociosDe(s.carreira);
+  if (!n.bolsa) { n.bolsa = novaBolsa(s.semente, semanaAbsJogo(s.carreira)); migrarInvestimentosAntigos(n.bolsa, n.invest, semanaAbsJogo(s.carreira)); }
+  return n.bolsa;
+}
+const mesAbs = (c: Carreira) => Math.floor(semanaAbsJogo(c) / 4);
+export function comprarAtivo(s: Save, ticker: string, valor: number) { const r = comprar(bolsaDe(s), ticker, valor, s.casa.saldo); if (r.custo) s.casa.saldo -= r.custo; return r; }
+export function venderAtivo(s: Save, ticker: string, fracao: number) { const r = vender(bolsaDe(s), ticker, fracao, mesAbs(s.carreira)); if (r.ganho) s.casa.saldo += r.ganho; return r; }
+export function aplicarRendaFixa(s: Save, oferta: string, valor: number) { const r = aplicarRF(bolsaDe(s), oferta, valor, s.casa.saldo, semanaAbsJogo(s.carreira)); if (r.custo) s.casa.saldo -= r.custo; return r; }
+export function resgatarRendaFixa(s: Save, uid: string) { const r = resgatarRF(bolsaDe(s), uid, semanaAbsJogo(s.carreira)); if (r.ganho) s.casa.saldo += r.ganho; return r; }
 export const saudeDe = (c: Carreira): EstadoSaude => (c.saude ??= novaSaude());
 export const midiaDe = (s: Save): EstadoMidia => (s.carreira.midia ??= novaMidia(rngDe(s, "midia-inicio")));
 export function ctxNegocios(pacote: PacoteDados, s: Save): CtxNegocios {

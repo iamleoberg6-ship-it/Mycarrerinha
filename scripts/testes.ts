@@ -80,6 +80,7 @@ let ok = 0;
 const pacote = carregarPacote(new URL("../data/pacote-brasil-serie-a-v0.3.json", import.meta.url).pathname);
 // cada teste começa com o mundo de 2026 (as carreiras de outros testes fazem o mundo andar)
 import { escalacaoDaPartida, jogoDaSemana as jogoDaSemanaT } from "../src/jogo.js";
+import { novaBolsa, semanaBolsa, comprar as comprarB, vender as venderB, aplicarRF as aplicarRFB, resgatarRF as resgatarRFB } from "../src/bolsa.js";
 const teste = (nome: string, fn: () => void) => { sincronizarMundo(pacote, "", 0); fn(); ok++; console.log("ok -", nome); };
 const todos = (v: number) => Object.fromEntries(ATRIBUTOS.map((a) => [a, v])) as Atributos;
 
@@ -2283,4 +2284,42 @@ teste("Time de todos os tempos: onze jogadores, um goleiro só, numa formação 
     assert.ok(f, `${id}: formação ${xi[0].formacao}`);
     for (const [pos, n] of Object.entries(f![1])) assert.equal(xi.filter((x) => x.vaga === pos).length, n, `${id}: ${pos}`);
   }
+});
+
+teste("Corretora: mercado determinístico, dividendos, imposto, renda fixa com IR regressivo e fundo garantidor", () => {
+  const a = novaBolsa("t-bolsa", 100), b = novaBolsa("t-bolsa", 100);
+  semanaBolsa(a, "t-bolsa", 160); semanaBolsa(b, "t-bolsa", 130); semanaBolsa(b, "t-bolsa", 160);
+  assert.deepEqual(a.precos, b.precos, "mesma semente, mesmo mercado (em uma ou várias etapas)");
+  assert.equal(a.selic, b.selic);
+  // compra e venda: dinheiro sai e volta; imposto só no lucro
+  const x = novaBolsa("t-ordem", 50);
+  const c = comprarB(x, "ITAO4", 100_000, 1e9);
+  assert.ok(c.ok && c.custo! <= 100_000 && c.custo! > 99_000);
+  x.precos.ITAO4.push(x.precos.ITAO4.at(-1)! * 1.5);
+  const v = venderB(x, "ITAO4", 1, 7);
+  assert.ok(v.ok && v.ganho! > c.custo! && v.ganho! < c.custo! * 1.5, "lucro com 15% de imposto (vendeu mais de R$ 20 mil no mês)");
+  assert.equal(x.carteira.ITAO4, undefined);
+  // fundo imobiliário paga todo mês
+  const f = novaBolsa("t-fii", 10); comprarB(f, "GALP11", 1_000_000, 1e9);
+  const rs = semanaBolsa(f, "t-fii", 22);
+  assert.ok(rs.dividendos > 0, "FII pagou rendimento em 12 semanas");
+  // renda fixa: liquidez diária rende e resgata com IR; CDB de prazo só no vencimento
+  const r = novaBolsa("t-rf", 0), sel = r.ofertas.find((o) => o.produto === "Tesouro Selic")!, cdb = r.ofertas.find((o) => o.produto === "CDB" && o.prazo === 52)!;
+  aplicarRFB(r, sel.id, 100_000, 1e9, 0); aplicarRFB(r, cdb.id, 100_000, 1e9, 0);
+  semanaBolsa(r, "t-rf", 30);
+  assert.ok(r.rf.every((p) => p.valor > 100_000), "rendeu");
+  assert.ok(!resgatarRFB(r, r.rf.find((p) => p.vence)!.uid, 30).ok, "CDB de 1 ano não resgata antes");
+  const res = resgatarRFB(r, r.rf.find((p) => !p.vence)!.uid, 30);
+  assert.ok(res.ok && res.ganho! > 100_000 && res.ganho! < r.rf[0].valor + 50_000);
+  const venc = semanaBolsa(r, "t-rf", 60);
+  assert.ok(venc.resgates > 100_000 && !r.rf.length, "CDB venceu e caiu na conta");
+  // banco que quebra: o fundo garantidor devolve até R$ 250 mil
+  let achou = false;
+  for (let k = 0; k < 40 && !achou; k++) {
+    const q = novaBolsa(`t-quebra${k}`, 0), o = q.ofertas.find((x) => x.banco === "mestre" && x.prazo === 104)!;
+    aplicarRFB(q, o.id, 600_000, 1e9, 0);
+    const rr = semanaBolsa(q, `t-quebra${k}`, 100);
+    if (q.quebrados.includes("mestre")) { achou = true; assert.ok(rr.resgates <= 250_000 + 1 && rr.resgates > 0, "garantia limitada"); }
+  }
+  assert.ok(achou, "o Banco Mestre quebra de vez em quando");
 });

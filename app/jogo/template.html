@@ -842,12 +842,53 @@ th { font-weight: 600; color: var(--giz-2); }
 .ed .premio-l .rotulo { color: var(--ouro); letter-spacing: 0; }
 .retro-ano { font-style: italic; font-stretch: 62%; }
 .despedida h1 { font-size: clamp(34px, 9vw, 52px); font-weight: 700; line-height: 1.02; }
+
+/* corretora (bolsa e renda fixa) */
+.bl-tela { display: block; height: auto; min-height: 100%; padding: 14px 16px 48px; position: relative; }
+.bl-tela > h1 { margin: 2px 0 0; }
+.mono { font-family: var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+.bl-cartao { width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 12px; margin: 6px 0 4px; background: var(--campo-2); border: 1px solid var(--linha); border-left: 3px solid var(--ouro); border-radius: 4px; color: var(--giz); font: inherit; cursor: pointer; }
+.bl-cartao:hover { border-color: var(--giz-2); }
+.bl-cartao > div:first-child { display: flex; flex-direction: column; gap: 2px; } .bl-cartao small { color: var(--giz-2); font-size: 12.5px; }
+.bl-cartao-num { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--giz-2); } .bl-cartao-num b { color: var(--giz); font-weight: 500; }
+.bl-cartao .botao { align-self: flex-start; }
+.bl-topo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--linha); border: 1px solid var(--linha); border-radius: 4px; overflow: hidden; margin: 10px 0 12px; }
+.bl-topo > div { background: var(--campo-2); padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bl-topo small { color: var(--giz-2); font-size: 11.5px; } .bl-topo b { font-size: 17px; font-weight: 600; } .bl-topo span { font-size: 11.5px; color: var(--giz-2); }
+.bl-abas { margin-bottom: 10px; }
+.bl-linha { width: 100%; display: grid; grid-template-columns: 70px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 2px; background: none; border: 0; border-bottom: 1px solid var(--linha); color: var(--giz); font: inherit; text-align: left; cursor: pointer; }
+.bl-linha:hover { background: var(--campo-2); }
+.bl-tk { font-size: 13px; font-weight: 600; letter-spacing: .02em; display: inline-flex; align-items: center; gap: 5px; }
+.bl-tem { width: 6px; height: 6px; border-radius: 50%; background: var(--ouro); display: inline-block; }
+.bl-nome { display: flex; flex-direction: column; min-width: 0; font-size: 14px; } .bl-nome small { color: var(--giz-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl-num { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; } .bl-num small { font-size: 12px; }
+.bl-graf { display: block; }
+.bl-filtros { margin: 0 0 4px; }
+.bl-at-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin: 8px 0 6px; } .bl-at-topo h2 { margin: 2px 0; } .bl-at-topo small { color: var(--giz-2); } .bl-at-topo .bl-num b { font-size: 22px; }
+.bl-graf-grande { height: 110px; margin: 4px 0 10px; border-bottom: 1px solid var(--linha); } .bl-graf-grande svg { width: 100%; height: 110px; }
+.bl-kv { font-size: 13.5px; }
+.bl-pos { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; margin-top: 10px; background: var(--campo-2); border: 1px solid var(--linha); border-radius: 4px; font-size: 13.5px; }
+.bl-voltar { margin-bottom: 4px; }
+.bl-not { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-bottom: 1px solid var(--linha); } .bl-not b { font-family: var(--serif, Georgia, serif); font-size: 16px; font-weight: 600; } .bl-not small { color: var(--giz-2); font-size: 13px; }
+.bl-juros { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; background: var(--campo-2); border: 1px solid var(--linha); border-radius: 4px; margin-bottom: 8px; }
+.bl-juros > div { display: flex; flex-direction: column; } .bl-juros small, .bl-juros span { color: var(--giz-2); font-size: 12px; } .bl-juros b { font-size: 24px; font-weight: 600; }
+.bl-banco { border-bottom: 1px solid var(--linha); padding: 4px 0; } .bl-banco summary { display: flex; align-items: center; gap: 8px; padding: 8px 0; cursor: pointer; list-style: none; } .bl-banco summary::-webkit-details-marker { display: none; }
+.bl-banco summary small { margin-left: auto; color: var(--giz-2); font-size: 12px; }
+.bl-porte { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 3px; background: var(--campo-3); color: var(--giz-2); } .bl-porte.p-pequeno { background: #3A2A1B; color: #F2C48E; } .bl-porte.p-governo { background: #17331F; color: #8FE0A8; }
+.bl-oferta, .bl-rf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 9px 0; border-top: 1px dashed var(--linha); }
+.bl-oferta > div:first-child, .bl-rf > div:first-child { display: flex; flex-direction: column; } .bl-oferta small, .bl-rf small { color: var(--giz-2); font-size: 12px; }
+.bl-oferta > b { display: flex; flex-direction: column; align-items: flex-end; font-weight: 600; } .bl-oferta > b small { font-family: var(--texto); font-weight: 400; }
+.bl-oferta .ferr-botoes, .bl-rf > .chip { grid-column: 1 / -1; } .bl-rf > .chip { justify-self: start; }
+.bl-barra-tipos { display: flex; height: 8px; gap: 2px; margin-top: 12px; border-radius: 2px; overflow: hidden; } .bl-barra-tipos i { display: block; }
+.bl-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin-top: 6px; } .bl-legenda i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+@media (max-width: 420px) { .bl-linha { grid-template-columns: 62px minmax(0, 1fr) auto; } .bl-linha .bl-graf { display: none; } .bl-topo b { font-size: 15px; } }
 </style>
 </head>
 <body>
 <main class="pagina" id="app"></main>
 <dialog id="dlgAgentes" aria-label="Agentes"><div class="tela" id="telaAgentes"></div></dialog>
 <dialog id="dlgCamisa" aria-label="Camisa"><div class="tela" id="telaCamisa"></div></dialog>
+<dialog id="dlgBolsa" aria-label="Corretora"><div class="tela bl-tela" id="telaBolsa"></div></dialog>
 <dialog id="dlgJogo"><div class="tela" id="telaJogo"></div></dialog>
 <dialog id="dlgResumo"><div class="tela" id="telaResumo"></div></dialog>
 <dialog id="dlgRodada"><div class="tela" id="telaRodada"></div></dialog>

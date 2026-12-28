@@ -1,6 +1,7 @@
 // Negócios e investimentos fora de campo: empresas próprias (restaurante, escolinha, marca...), aplicações (renda fixa,
 // ações, cripto) e as propostas que chegam pelo celular, algumas delas golpes. O mês fecha junto com o salário.
 import { RNG, clamp } from "./rng.js";
+import { valorCarteira, valorRF, type EstadoBolsa } from "./bolsa.js";
 import { bonusVitrine, type DesignMarca } from "./marca-propria.js";
 import { valorBrl, curtoBrl } from "./moeda.js";
 
@@ -45,13 +46,15 @@ export interface EstadoNegocios {
   assessor?: boolean;
   /** histórico do mês: lucro das empresas e dos investimentos */
   mes?: { empresas: number; invest: number; custo: number };
+  /** a corretora: bolsa e renda fixa (src/bolsa.ts) */
+  bolsa?: EstadoBolsa;
   uid: number;
 }
 export const novoNegocios = (): EstadoNegocios => ({ empresas: [], invest: { rendaFixa: 0, acoes: 0, cripto: 0 }, golpes: [], uid: 0 });
 export const CUSTO_ASSESSOR = 15_000;
 
 export function patrimonioInvestido(n: EstadoNegocios): number {
-  return n.empresas.reduce((a, e) => a + e.valor, 0) + n.invest.rendaFixa + n.invest.acoes + n.invest.cripto + n.golpes.reduce((a, g) => a + g.mostrado, 0);
+  return n.empresas.reduce((a, e) => a + e.valor, 0) + n.invest.rendaFixa + n.invest.acoes + n.invest.cripto + n.golpes.reduce((a, g) => a + g.mostrado, 0) + (n.bolsa ? valorCarteira(n.bolsa) + valorRF(n.bolsa) : 0);
 }
 const nomeDaEmpresa = (rng: RNG, info: InfoEmpresa, apelido: string, numero: string) => rng.pick(info.nomes).replaceAll("{apelido}", apelido).replaceAll("{numero}", numero);
 
