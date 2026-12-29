@@ -3,3 +3,4 @@ node_modules/
 arte/fontes/
 __pycache__/
 app/visual/arte/
+arte/rostos-camisa.json

@@ -3,11 +3,15 @@ import json, base64, io, numpy as np
 from PIL import Image, ImageFilter
 from rembg import remove, new_session
 sess = new_session("u2net_human_seg")
-SRC = {'r02':'galeria/r02.jpg','r03':'galeria/r03.jpg','r04':'galeria/r04.jpg','r05':'galeria/r05.jpg','r06':'galeria/r06.jpg','r07':'galeria/r07.jpg','r09':'galeria/r09.jpg','r11':'galeria/r11.jpg','r12':'galeria/r12.jpg','r13':'galeria/r13.jpg','r14':'galeria/t01.jpg','r15':'galeria/t02.jpg','r16':'canva/c1.jpg','r17':'canva/c2.jpg','r18':'canva/c3.jpg','r19':'canva/c4.jpg','r20':'canva/c5.jpg'}
+# fontes em arte/rostos-fontes/<id>.jpg (a imagem original gerada, sem cortar); uso: python rostos-camisa.py [ids...]
+import sys, os
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+IDS = sys.argv[1:] or sorted(f[:-4] for f in os.listdir(os.path.join(RAIZ, 'arte/rostos-fontes')) if f.endswith('.jpg'))
+SRC = {k: os.path.join(RAIZ, 'arte/rostos-fontes', k + '.jpg') for k in IDS}
 W, H = 360, 450
 out = {}
 for k, f in SRC.items():
-    im = Image.open('/home/claude/work/rostos/' + f).convert('RGB')
+    im = Image.open(f).convert('RGB')
     w, h = im.size; tw = int(h * 0.8)
     if w > tw: im = im.crop(((w - tw) // 2, 0, (w - tw) // 2 + tw, h))
     big = im.resize((720, 900), Image.LANCZOS)
@@ -58,4 +62,4 @@ for k, f in SRC.items():
         bio = io.BytesIO(); img.save(bio, fmt, **kw); return base64.b64encode(bio.getvalue()).decode()
     out[k] = {'foto': 'data:image/webp;base64,' + b64(foto, 'WEBP', quality=82), 'tecido': 'data:image/webp;base64,' + b64(tecido, 'WEBP', quality=80), 'gola': gola, 'escudo': [250, min(440, topo + 70)]}
     print(k, inicio, len(out[k]['tecido']) // 1024, 'KB', flush=True)
-json.dump(out, open('kit/rostos.json', 'w'))
+json.dump(out, open(os.path.join(RAIZ, 'arte/rostos-camisa.json'), 'w'))  # depois: colar foto, tecido, gola e escudo em app/visual/rostos-reais.ts
