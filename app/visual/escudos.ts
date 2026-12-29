@@ -620,6 +620,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text transform="translate(${x0} ${y0}) rotate(-28)" x="0" y="1.8" ${F} font-size="5.4">0</text>`
       + `<text transform="translate(${x5} ${y5}) rotate(28)" x="0" y="1.8" ${F} font-size="5.4">5</text>`;
   }
+  // Darmestádio 98: bola branca, bola azul dentro e, no meio, a flor-de-lis (a mesma da Fiorentina) em branco
+  if (chave === "G2-D98") {
+    const az = "#0A4C9A";
+    const petala = "M13.6 13.2 C14.8 10 18.6 9.4 19.8 11.6 C20.6 13.4 19 15.2 17.4 14.3 C18.4 13.5 17.9 12.3 16.8 12.5 C15.6 12.7 14.7 13.8 14.3 15.2 Z";
+    const flor = `<g fill="#FFFFFF"><path d="M13 4.8 C15.2 7.4 15.8 10 13 13.8 C10.2 10 10.8 7.4 13 4.8 Z"/><path d="${petala}"/><path d="${petala}" transform="translate(26 0) scale(-1 1)"/>`
+      + `<path d="M12.1 16.4 L11.2 21 L13 19.6 L14.8 21 L13.9 16.4 Z"/><rect x="9.2" y="14.6" width="7.6" height="1.9" rx=".5"/></g>`;
+    return `<circle cx="13" cy="15" r="12.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><circle cx="13" cy="15" r="10.4" fill="${az}"/>`
+      + `<g transform="translate(13 15.6) scale(.95) translate(-13 -12.9)">${flor}</g>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
