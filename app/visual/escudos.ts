@@ -205,6 +205,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     const aureola = `<ellipse cx="13" cy="4.6" rx="6.2" ry="1.7" fill="none" stroke="#0A0A0A" stroke-width="1.7"/><ellipse cx="13" cy="4.6" rx="6.2" ry="1.7" fill="none" stroke="#F2C200" stroke-width="1.1"/>`;
     return `${aureola}<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><g transform="translate(0 1.2)">${gomos}</g>${cachecol}`;
   }
+  // Burnlei: o mesmo formato (topo ondulado), só vinho e branco, com uma mão de "pare" no meio e um cavalo branco em pé de cada lado
+  if (chave === "EN-BUR") {
+    const E = "M1 4 Q7 1 13 4 Q19 1 25 4 V15 Q25 24 13 29 Q1 24 1 15 Z", vinho = c1 || "#6C1D45";
+    const cavaloB = `<path d="M6.2 1.2 C7.4 1.6 8.6 2.6 8.8 3.4 L8.4 4.2 C7.6 4.4 6.8 4 6.4 3.8 C6 4.8 6.2 5.8 6.6 6.4 L8.6 6.2 L8.4 7.8 L7.8 7.6 L7.8 6.9 L6.2 8.2 C5.6 9.6 5 10.2 4.6 10.4 L5.2 13.6 L4.2 13.6 L3.8 11.6 L3.2 13.6 L2.2 13.6 L2.6 11 C1.6 10.4 1.4 9 1.8 8 C.4 8.4 -.2 10.2 .4 11.4 C-1 10.6 -.6 7.6 1.6 7 C2.6 5.8 3.6 4 4.4 2.6 L5.2 .2 L5.6 1 L5.8 .4 Z" fill="#FFFFFF" stroke="#2A0A18" stroke-width=".35" stroke-linejoin="round"/>`
+      + `<path d="M5 1.4 C4.3 2.6 3.7 3.8 3 5.2" fill="none" stroke="#2A0A18" stroke-width=".7" stroke-linecap="round"/><circle cx="6.9" cy="2.3" r=".3" fill="#1A1A1A"/><circle cx="8.3" cy="3.6" r=".18" fill="#1A1A1A"/>`;
+    const partes = `<rect x="10.3" y="10.6" width="1.25" height="5" rx=".62"/><rect x="11.65" y="9.4" width="1.25" height="6" rx=".62"/><rect x="13" y="9.6" width="1.25" height="6" rx=".62"/><rect x="14.35" y="10.4" width="1.2" height="5.2" rx=".6"/>`
+      + `<path d="M10.3 14.6 H15.55 V18.4 Q15.55 20.6 13 20.6 Q10.3 20.6 10.3 18.4 Z"/><path d="M15.2 16.6 L17.4 14.4 Q18.2 13.8 18.6 14.6 Q18.8 15.2 18.2 15.8 L15.8 18.6 Z"/>`;
+    const mao = `<g fill="${TINTA}" stroke="${TINTA}" stroke-width=".9" stroke-linejoin="round">${partes}</g><g fill="#FFFFFF">${partes}</g>`;
+    return `<defs><clipPath id="escBUR"><path d="${E}"/></clipPath></defs><path d="${E}" fill="${vinho}"/><g clip-path="url(#escBUR)"><rect x="0" y="0" width="26" height="8.2" fill="#FFFFFF"/><rect x="0" y="8.2" width="26" height=".5" fill="${TINTA}"/></g>`
+      + `<g transform="translate(2.6 10.2) scale(.64)">${cavaloB}</g><g transform="translate(23.4 10.2) scale(-.64 .64)">${cavaloB}</g>${mao}`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
