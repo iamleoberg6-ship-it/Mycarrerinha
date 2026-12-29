@@ -113,7 +113,7 @@ function convitesUniversidade(pacote: PacoteDados, s: Save, rng: RNG) {
   const w = mundo(pacote), unis = [...w.liga[caminhoDe(s.carreira).tipo === "japao_universidade" ? "JPN-UNI" : "USA-NCAA"].clubes].sort((a, b) => b.forca - a.forca);
   // os melhores programas chamam quem tem mais nível
   const n = nivelVisto(s), ini = clamp(Math.round((62 - n) * 0.8), 0, unis.length - 3);
-  const escolhidas = unis.slice(ini, ini + 5).sort(() => rng.next() - 0.5).slice(0, 3);
+  const escolhidas = rng.shuffle(unis.slice(ini, ini + 5)).slice(0, 3);
   for (const u of escolhidas) novoConvite(s, { tipo: "universidade", clubeId: u.id, titulo: `Bolsa em ${u.nome}`, salario: 0, anos: 4,
     texto: `${u.nome} oferece bolsa de estudos completa para jogar no time da universidade. Quatro anos de faculdade; a partir do segundo, você pode entrar no draft.` }, 10);
 }

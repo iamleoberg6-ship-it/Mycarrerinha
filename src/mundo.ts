@@ -421,6 +421,24 @@ export function sincronizarMundo(pacote: PacoteDados, semente: string, temporada
 const PIRAMIDES: [string, string, number][] = [["BRA1", "BRA2", 4], ["BRA2", "BRA3", 4], ["ENG1", "ENG2", 3], ["ENG2", "ENG3", 3], ["ENG3", "ENG4", 3], ["ESP1", "ESP2", 3], ["ITA1", "ITA2", 3], ["FRA1", "FRA2", 2], ["GER1", "GER2", 2]];
 const GRUPOS_D = "ABCDEFGH".split("").map((g) => `BRA4${g}`);
 /** Fim da temporada t: os últimos de cada divisão descem, os primeiros de baixo sobem (a tabela real vale para a liga do jogador). */
+/** Save de antes de uma correção do mundo, aberto no meio da temporada: a liga do save vale (a tabela já tem jogos).
+ *  Troca clubes entre as ligas, um por um, para a liga do jogador ter os mesmos clubes do save. Devolve false se não deu. */
+export function alinharLigaAoSave(pacote: PacoteDados, ligaId: string, ordem: string[]): boolean {
+  const m = mundo(pacote), l = m.liga[ligaId];
+  if (!l || ordem.length !== l.clubes.length || !ordem.every((id) => m.clube[id] && m.liga[m.clube[id].ligaId])) return false;
+  const quer = new Set(ordem), sobram = l.clubes.filter((c) => !quer.has(c.id));
+  const entram = ordem.filter((id) => !l.clubes.some((c) => c.id === id)).map((id) => m.clube[id]);
+  if (entram.length !== sobram.length) return false;
+  entram.forEach((c, i) => {
+    const de = m.liga[c.ligaId], sai = sobram[i];
+    de.clubes.splice(de.clubes.indexOf(c), 1, sai); l.clubes.splice(l.clubes.indexOf(sai), 1, c);
+    sai.ligaId = de.id; c.ligaId = l.id;
+    if (m.info[sai.id]) m.info[sai.id].ligaId = de.id; if (m.info[c.id]) m.info[c.id].ligaId = l.id;
+  });
+  l.clubes.sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id));
+  versao++; indice = undefined;
+  return true;
+}
 function acessoERebaixamento(m: Mundo, semente: string, t: number, real?: { ligaId: string; ordem: string[] }): Acesso[] {
   const fonte = { ligas: m.liga, semente: `${semente}|sim`, temporada: t, ...(real ? { tabelaReal: real } : {}) };
   const ordem = (id: string) => { const o = ordemFinal(fonte, id), l = m.liga[id]; return o.filter((x) => l?.clubes.some((c) => c.id === x)); };

@@ -43,6 +43,6 @@ export function vidaDe(nome: string, idade: number): VidaNPC {
     const filhos = f.int(1, 3);
     familia.push(`Casado${f.chance(0.5) ? "" : " (ou quase)"}, ${filhos === 1 ? "um filho" : `${filhos} filhos`}.`);
   }
-  const jeitos = [...JEITOS].sort(() => r.next() - 0.5).slice(0, 2);
+  const jeitos = r.shuffle([...JEITOS]).slice(0, 2);
   return { origem: r.pick(ORIGENS), familia, jeito: jeitos, hobby: r.pick(HOBBIES), sonho: r.pick(SONHOS) };
 }

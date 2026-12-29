@@ -39,7 +39,7 @@ import { recordesDoClube, recordesDaSelecao, recordeDaLiga, comJogador, type Len
 import { premiosDoAno, type PremiosDoAno, type IdPremio } from "./premios-mundo.js";
 import { candidatosDoAno, naSelecao, eventosDosClubes, type Candidato } from "./mundo.js";
 import { textoEventoClube } from "./fortuna.js";
-import { mundo, infoClube, idClube, ligaDoClube, sincronizarMundo, type TabelasReais, viradaAtual, baseDoClube, ondeJoga, versaoMundo, nivelDaBase, rankingDaLiga, janelaDoMeioAtual, idSelecao, temSelecao, selecaoDe, todasSelecoes, notasDaRodada, selecaoDaRodada, selecaoDoMes, premiosDaLiga, type Selecionado, type PremiosLiga } from "./mundo.js";
+import { mundo, infoClube, idClube, ligaDoClube, sincronizarMundo, alinharLigaAoSave, type TabelasReais, viradaAtual, baseDoClube, ondeJoga, versaoMundo, nivelDaBase, rankingDaLiga, janelaDoMeioAtual, idSelecao, temSelecao, selecaoDe, todasSelecoes, notasDaRodada, selecaoDaRodada, selecaoDoMes, premiosDaLiga, type Selecionado, type PremiosLiga } from "./mundo.js";
 import { forcaDoElenco, type JogadorNPC } from "./liga.js";
 import { LIGA_DA_BASE, type PaisId } from "./dna.js";
 import { montarRevista, minhasPosicoes, LISTAS_REVISTA, type EdicaoRevista, type ListaRevista } from "./revista.js";
@@ -368,7 +368,10 @@ function mudancaDeDivisao(pacote: PacoteDados, s: Save) {
   if (la && !atual.amador) {
     const ids = new Set(la.clubes.map((x) => x.id));
     const tabelaOk = (c.tabela ?? []).length === ids.size && [...ids].every((i) => (c.tabela ?? []).some((t) => t.clube === i));
-    if (c.ordem.length !== ids.size || !c.ordem.every((x) => ids.has(idClube(x))) || !tabelaOk) { c.ordem = la.clubes.map((x) => x.id); c.tabela = novaTabela(la); }
+    const difere = c.ordem.length !== ids.size || !c.ordem.every((x) => ids.has(idClube(x))) || !tabelaOk;
+    // no meio da temporada a tabela do save vale: o mundo se ajusta a ela (não zera os jogos já feitos)
+    const jogou = (c.tabela ?? []).some((t) => t.j > 0) && (c.tabela ?? []).length === c.ordem.length && c.tabela.every((t) => c.ordem.includes(t.clube));
+    if (difere && !(jogou && alinharLigaAoSave(pacote, atual.id, c.ordem.map(idClube)))) { c.ordem = la.clubes.map((x) => x.id); c.tabela = novaTabela(la); }
   }
   if (!nova || !w.clube[id] || !w.liga[nova] || infoLiga(nova).amador || nova === atual.id) return;
   if (c.mercado?.semClube) return;

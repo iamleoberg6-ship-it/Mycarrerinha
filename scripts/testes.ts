@@ -1,5 +1,7 @@
 // Testes do motor: fórmulas do documento e propriedades da simulação.
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { mundo as mundoT } from "../src/mundo.js";
 import * as CP from "../src/competicoes.js";
 import { reiniciarSincronia, tabelaFinalDe } from "../src/mundo.js";
 import { pontosEsperados } from "../src/partida.js";
@@ -2322,4 +2324,25 @@ teste("Corretora: mercado determinístico, dividendos, imposto, renda fixa com I
     if (q.quebrados.includes("mestre")) { achou = true; assert.ok(rr.resgates <= 250_000 + 1 && rr.resgates > 0, "garantia limitada"); }
   }
   assert.ok(achou, "o Banco Mestre quebra de vez em quando");
+});
+teste("Reabrir o save no meio da temporada não zera a tabela, e nenhum sorteio fica dentro de uma ordenação", () => {
+  const r = criarJogador({ nome: "Teste Liga", pais: "BRA", familia: "media", formacao: "escolinha", alturaCm: 180, pe: "direito", posicao: "ATA", semente: "liga-reabre" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "liga-reabre");
+  for (let k = 0; k < 40 && !s.carreira.tabela.some((t) => t.j > 0); k++) { const p = prepararPartida(pacote, s, planoPadrao()); concluirSemana(pacote, s, planoPadrao(), p, []); }
+  const c = s.carreira, lid = c.ligaId ?? "BRA1";
+  assert.ok(c.tabela.some((t) => t.j > 0), "a liga começou");
+  // um save de antes da correção: a liga dele tem um clube que o mundo de agora pôs em outra divisão
+  const fora = Object.values(mundoT(pacote).liga).find((l) => l.id !== lid && l.clubes.length > 4 && l.id.startsWith("BRA"))!.clubes[0].id;
+  const sai = c.ordem[c.ordem.length - 1];
+  c.ordem = c.ordem.map((x) => (x === sai ? fora : x)); for (const t of c.tabela) if (t.clube === sai) t.clube = fora;
+  const antes = JSON.stringify(c.tabela);
+  sincronizar(pacote, s);
+  assert.equal(JSON.stringify(c.tabela), antes, "a tabela continua a mesma");
+  assert.ok(mundoT(pacote).liga[lid].clubes.some((x) => x.id === fora), "o mundo se ajustou à liga do save");
+  // um comparador com sorteio dá resultados diferentes conforme o navegador otimiza o código
+  for (const arq of readdirSync("src", { recursive: true }) as string[]) {
+    if (!arq.endsWith(".ts")) continue;
+    for (const linha of readFileSync(`src/${arq}`, "utf8").split("\n")) if (/\.sort\(\([\w, ]*\)\s*=>[^)]*\b\w+\.(next|chance|normal|range)\(/.test(linha)) assert.fail(`sorteio dentro de sort em ${arq}: ${linha.trim().slice(0, 80)}`);
+  }
 });

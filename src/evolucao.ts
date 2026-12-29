@@ -145,7 +145,9 @@ export function marcarBasco(rng: RNG, clubeId: string, j: JogadorNPC, usados: Se
 const nacDaBase = (rng: RNG, pais: string, estrutura: number) => (rng.chance(SUL.has(pais) ? 0.01 : estrutura >= 5 ? 0.2 : 0.08) ? nacionalidadeEstrangeira(rng, pais) : pais);
 /** Posição que mais falta numa lista (para a base e para os reforços). */
 function posQueFalta(lista: JogadorNPC[], alvo: Record<Pos, number>, rng: RNG): Pos {
-  const falta = POSICOES.map((p) => [p, alvo[p] - lista.filter((j) => j.posicao === p).length] as const).sort((a, b) => b[1] - a[1] || rng.next() - 0.5);
+  // embaralha antes e ordena depois: um comparador com sorteio dentro dá resultados diferentes conforme o navegador
+  // otimiza o código (o mundo mudava ao reabrir o save)
+  const falta = rng.shuffle(POSICOES.map((p) => [p, alvo[p] - lista.filter((j) => j.posicao === p).length] as const)).sort((a, b) => b[1] - a[1]);
   return falta[0][1] > 0 ? falta[0][0] : rng.pick(POSICOES.filter((p) => p !== "GOL"));
 }
 /** A base inteira de um clube (começo do jogo): cinco garotos por idade, de 15 a 19 anos. */
