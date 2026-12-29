@@ -146,6 +146,14 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<g transform="translate(13 13.6) scale(.96) translate(-13 -7.4)">${aguiaAberta("#FFFFFF", "#0A0A0A")}<circle cx="13" cy="12.6" r="1.8" fill="${vm}" stroke="#FFFFFF" stroke-width=".45"/><path d="M13 11.9 L13.7 12.4 L13.4 13.2 H12.6 L12.3 12.4 Z" fill="#FFFFFF"/><path d="M10.6 11.2 Q11.2 11.8 11.4 12.4 M15.4 11.2 Q14.8 11.8 14.6 12.4" fill="none" stroke="#0A0A0A" stroke-width=".55" stroke-linecap="round"/></g>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // PSV Eindhovense: a bola listrada achatada, com PSV em preto no meio
+  if (chave === "NL-PSV") {
+    const vm = c1 || "#ED1C24";
+    return `<defs><clipPath id="escPSV"><ellipse cx="13" cy="15" rx="12.4" ry="9.2"/></clipPath></defs><ellipse cx="13" cy="15" rx="12.4" ry="9.2" fill="${vm}"/>`
+      + `<g clip-path="url(#escPSV)"><rect x="5" y="0" width="4" height="30" fill="#FFFFFF"/><rect x="17" y="0" width="4" height="30" fill="#FFFFFF"/></g>`
+      + `<text x="13" y="17.9" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="7.6" textLength="14.4" lengthAdjust="spacingAndGlyphs" fill="#0A0A0A" stroke="#FFFFFF" stroke-width=".8" paint-order="stroke">PSV</text>`
+      + `<ellipse cx="13" cy="15" rx="12.4" ry="9.2" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
