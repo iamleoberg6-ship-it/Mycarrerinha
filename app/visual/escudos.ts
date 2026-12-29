@@ -256,6 +256,20 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `${espada}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${az}" stroke="${TINTA}" stroke-width="${borda * 0.7}"/>`
       + `<path d="M${p(a0)} A${rc} ${rc} 0 1 0 ${p(a1)}" fill="none" stroke="#FFFFFF" stroke-width=".9" stroke-linecap="round"/>`;
   }
+  // Gerona: bola vermelha; dentro, uma bola listrada de branco e vermelho na diagonal; dentro, um losango xadrez amarelo e vermelho;
+  // e no meio do losango, um quadradinho com ondinhas brancas e vermelhas
+  if (chave === "ES-GIR") {
+    const vm = c1 || "#E30613", cx = 13, cy = 15;
+    const listras = `<g clip-path="url(#escGIR)" transform="rotate(-40 ${cx} ${cy})">${Array.from({ length: 12 }, (_, i) => `<rect x="${-3 + i * 3}" y="-6" width="1.5" height="42" fill="${vm}"/>`).join("")}</g>`;
+    const n = 6, L = 11, x0 = cx - L / 2, y0 = cy - L / 2, q = L / n;
+    const xadrez = Array.from({ length: n * n }, (_, k) => { const i = k % n, j = Math.floor(k / n); return `<rect x="${(x0 + i * q).toFixed(2)}" y="${(y0 + j * q).toFixed(2)}" width="${q.toFixed(2)}" height="${q.toFixed(2)}" fill="${(i + j) % 2 ? vm : "#F2C200"}"/>`; }).join("");
+    const Lq = 4.4, xq = cx - Lq / 2, yq = cy - Lq / 2;
+    const ondas = [0, 1, 2, 3].map((k) => `<path d="M${xq - .4} ${(yq + .7 + k * 1.05).toFixed(2)} q.55 -.5 1.1 0 t1.1 0 t1.1 0 t1.1 0 t1.1 0" fill="none" stroke="${vm}" stroke-width=".42"/>`).join("");
+    return `<defs><clipPath id="escGIR"><circle cx="${cx}" cy="${cy}" r="9.2"/></clipPath><clipPath id="escGIRq"><rect x="${xq}" y="${yq}" width="${Lq}" height="${Lq}"/></clipPath></defs>`
+      + `<circle cx="${cx}" cy="${cy}" r="12.4" fill="${vm}" stroke="${TINTA}" stroke-width="${borda * 0.8}"/><circle cx="${cx}" cy="${cy}" r="9.2" fill="#FFFFFF"/>${listras}<circle cx="${cx}" cy="${cy}" r="9.2" fill="none" stroke="${TINTA}" stroke-width=".4"/>`
+      + `<g transform="rotate(45 ${cx} ${cy})"><g>${xadrez}</g><rect x="${x0}" y="${y0}" width="${L}" height="${L}" fill="none" stroke="${TINTA}" stroke-width=".4"/></g>`
+      + `<rect x="${xq}" y="${yq}" width="${Lq}" height="${Lq}" fill="#FFFFFF"/><g clip-path="url(#escGIRq)">${ondas}</g><rect x="${xq}" y="${yq}" width="${Lq}" height="${Lq}" fill="none" stroke="${TINTA}" stroke-width=".35"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
