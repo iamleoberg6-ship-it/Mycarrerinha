@@ -161,6 +161,10 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<defs><clipPath id="cIPS"><path d="${esc}"/></clipPath></defs><path d="${esc}" fill="${c1 || "#0044A9"}"/><g clip-path="url(#cIPS)">${[11.4, 16.2, 21].map(onda).join("")}</g>`
       + `<path d="${esc}" fill="none" stroke="#E30613" stroke-width="${borda * 0.9}" stroke-linejoin="round"/>`;
   }
+  // Clube Bruges: bola branca e, dentro dela, uma bola listrada de preto e azul na diagonal
+  if (chave === "BE-BRU") return `<defs><clipPath id="escBRU"><circle cx="13" cy="15" r="9.4"/></clipPath></defs><circle cx="13" cy="15" r="12.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`
+    + `<circle cx="13" cy="15" r="9.4" fill="${c1 || "#0B4EA2"}"/><g clip-path="url(#escBRU)" transform="rotate(-40 13 15)">${[-6, 0, 6, 12, 18, 24, 30].map((x) => `<rect x="${x}" y="-6" width="2.4" height="42" fill="${c2r || "#111111"}"/>`).join("")}</g>`
+    + `<circle cx="13" cy="15" r="9.4" fill="none" stroke="${TINTA}" stroke-width=".6"/>`;
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
