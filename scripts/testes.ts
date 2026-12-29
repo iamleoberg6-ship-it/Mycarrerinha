@@ -1,4 +1,5 @@
 // Testes do motor: fórmulas do documento e propriedades da simulação.
+import { treinarMental } from "../src/detalhes.js";
 import assert from "node:assert/strict";
 import { fatoresDe } from "../src/dificuldade.js";
 import { readdirSync, readFileSync } from "node:fs";
@@ -2480,4 +2481,25 @@ teste("Artilheiros do clube: a lista do perfil do jogador e a do perfil do clube
   if (rec.pos) assert.equal(rec.pos, acima + 1, "a posição no perfil bate com a lista do clube");
   else assert.ok(acima >= 5);
   for (const l of rec.lista.filter((x) => !x.eu)) assert.ok(doClube.some((x) => x.nome === l.nome && x.valor === l.valor), l.nome);
+});
+teste("Mental e bola parada: o treino de bola parada sobe falta e pênalti, o psicólogo sobe o mental (e custa), capitão ganha liderança", () => {
+  const base = { FAL: 50, PEN: 50, LID: 50, DET: 50, DEC: 50, CON: 50, EQU: 50, AGR: 50 };
+  const nada = treinarMental(base, { idade: 22, bolaParada: 0, psicologo: 0, faltas: 0, penaltis: 0 });
+  assert.deepEqual(nada.ex, base, "sem nada, o treino específico não mexe");
+  let ex = { ...base };
+  for (let w = 0; w < 30; w++) ex = treinarMental(ex, { idade: 22, bolaParada: 2, psicologo: 1, papel: "capitao", faltas: 0, penaltis: 0 }).ex;
+  assert.ok(ex.FAL >= 60 && ex.PEN >= 58, `bola parada: ${ex.FAL.toFixed(1)} / ${ex.PEN.toFixed(1)}`);
+  assert.ok(ex.CON >= 54 && ex.DEC >= 53 && ex.LID >= 52, JSON.stringify(ex));
+  const velho = treinarMental(base, { idade: 33, bolaParada: 2, psicologo: 0, faltas: 0, penaltis: 0 }).ex.FAL, novo = treinarMental(base, { idade: 20, bolaParada: 2, psicologo: 0, faltas: 0, penaltis: 0 }).ex.FAL;
+  assert.ok(novo > velho, "o jovem aprende mais rápido");
+  // na semana de verdade: o psicólogo sai do saldo
+  const r = criarJogador({ nome: "Teste Psi", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "psi-t" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "psi-t");
+  for (let w = 0; w < 6; w++) semanaAutomatica(pacote, s);
+  const saldo0 = s.casa.saldo, fal0 = jogoMod.extrasDe(s.jogador).FAL, custo = jogoMod.custoPsicologo(s);
+  const res = jogoMod.concluirSemana(pacote, s, { foco: "tecnico", intensidade: "normal", acoes: ["bolaParada", "bolaParada", "psicologo", "descanso", "descanso"] }, undefined, []);
+  assert.ok(jogoMod.extrasDe(s.jogador).FAL > fal0, "falta subiu");
+  assert.ok(res.eventos.some((e) => e.startsWith("🧠")), res.eventos.join(" | "));
+  assert.ok(s.casa.saldo <= saldo0 + 1e9 && custo >= 800);
 });

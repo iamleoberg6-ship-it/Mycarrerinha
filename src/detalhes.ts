@@ -43,3 +43,20 @@ export function evoluirExtras(ex: Extras, idade: number, jogou: boolean, focoTec
   }
   return n;
 }
+
+/** O que mexe no mental e na bola parada além do tempo: o treino específico, o psicólogo e o que acontece em campo. */
+export interface SemanaMental { idade: number; bolaParada: number; psicologo: number; papel?: string; jogoGrandeBom?: boolean; faltas: number; penaltis: number }
+export function treinarMental(ex: Extras, o: SemanaMental): { ex: Extras; ganho: Partial<Record<Extra, number>> } {
+  const n = { ...ex }, ganho: Partial<Record<Extra, number>> = {}, ritmo = o.idade <= 23 ? 1 : o.idade <= 29 ? 0.75 : 0.45;
+  const sobe = (k: Extra, v: number) => { if (v <= 0) return; const d = v * ritmo * Math.max(0, 1 - n[k] / 95); n[k] = clamp(n[k] + d, 1, 99); ganho[k] = (ganho[k] ?? 0) + d; };
+  sobe("FAL", 0.45 * o.bolaParada + 0.25 * o.faltas); sobe("PEN", 0.35 * o.bolaParada + 0.2 * o.penaltis);
+  sobe("CON", 0.4 * o.psicologo + (o.jogoGrandeBom ? 0.35 : 0)); sobe("DEC", 0.3 * o.psicologo + (o.jogoGrandeBom ? 0.15 : 0)); sobe("DET", 0.25 * o.psicologo);
+  sobe("LID", o.papel === "capitao" ? 0.2 : o.papel === "vice" || o.papel === "lider" ? 0.1 : 0);
+  return { ex: n, ganho };
+}
+/** As grandes decisões fora de campo deixam marca no mental. */
+export const MENTAL_DILEMA: Record<string, Partial<Record<Extra, number>>> = {
+  "festa:ficar": { DET: 1 }, "festa:ir": { EQU: 1 }, "apostas:recusar": { DET: 0.8 }, "entrevista:falar": { LID: 1, CON: -0.5 }, "entrevista:calar": { CON: 1 },
+  "mentor:aceitar": { LID: 1.5, EQU: 0.5 }, "ferias:treinar": { DET: 1.5 }, "vestiario:capitao": { DEC: 0.8 }, "vestiario:amigo": { EQU: 1 },
+  "infiltracao:jogar": { DET: 1, AGR: 0.5 }, "infiltracao:poupar": { DEC: 0.8 }, "renovar:esperar": { CON: 0.5 },
+};

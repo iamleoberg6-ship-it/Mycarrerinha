@@ -31,7 +31,7 @@ import type { PersonalidadeDNA, ResultadoCriacao, TracoId } from "./dna.js";
 import { definirPerfil, type Efeitos as EfeitosPerfil } from "./perfil.js";
 import { SITUACAO, COMEMORACAO, POS_JOGO, DISPUTA, MEMORIA_RECENTE, contextoPadrao, escolherSituacao, montarDecisao, resolverEfeito, habilidade, sortearNivel, notaEsperada, type Contexto, type Efeito, type Memoria, type Nivel } from "./lances.js";
 import { bonusDoTecnico, chanceDeDemissao, NOME_ESTILO, formacaoDoTecnico, vagasNaFormacao, type Tecnico } from "./tecnicos.js";
-import { extrasIniciais, evoluirExtras, type Extras } from "./detalhes.js";
+import { extrasIniciais, evoluirExtras, treinarMental, MENTAL_DILEMA, NOME_EXTRA, type Extras, type Extra } from "./detalhes.js";
 import { FUNCAO, funcoesDa, encaixe, type Funcao } from "./funcoes.js";
 import { linguaDe } from "./idiomas.js";
 import { tecnicoDoClube, tecnicoLivrePara, trocasDeTecnico, lesionadosDoClube, lesoesQueComecam, encaixarNoMundo } from "./mundo.js";
@@ -995,9 +995,11 @@ export function diasTravados(s: Save): number[] {
 const acoesValidas = (s: Save, p: Plano): Acao[] => { const t = diasTravados(s); return p.acoes.filter((_, i) => !t.includes(i)); };
 
 // ------------------------------------------------------------------ plano da semana
-export type Acao = "treino" | "descanso" | "familia" | "amigos" | "redes" | "video";
+export type Acao = "treino" | "bolaParada" | "psicologo" | "descanso" | "familia" | "amigos" | "redes" | "video";
 export const ACOES: Record<Acao, { nome: string; efeito: string }> = {
   treino: { nome: "Treino extra", efeito: "+10% de evolução, +10 de cansaço" },
+  bolaParada: { nome: "Bola parada", efeito: "Falta e pênalti sobem bem mais rápido, +6 de cansaço" },
+  psicologo: { nome: "Psicólogo do esporte", efeito: "Concentração, decisão e determinação sobem; sessão paga" },
   descanso: { nome: "Descanso", efeito: "−15 de cansaço" },
   familia: { nome: "Família", efeito: "+2 de moral" },
   amigos: { nome: "Sair com amigos", efeito: "+4 de moral, +10 de cansaço, risco de polêmica" },
@@ -1010,8 +1012,8 @@ export const planoPadrao = (): Plano => ({ foco: "tecnico", intensidade: "normal
 /** O que o plano faz com cansaço e moral antes do jogo (sem sorteios). */
 export function previaPlano(s: Save, p: Plano) {
   const casa = efeitosDaCasa(s.casa).total, ac = acoesValidas(s, p), cont = (a: Acao) => ac.filter((x) => x === a).length;
-  const cansaco = clamp(s.carreira.cansaco + 10 * cont("treino") - 15 * cont("descanso") + 10 * cont("amigos") + (p.intensidade === "alta" ? 10 : p.intensidade === "leve" ? -10 : 0) + 12, 0, 100);
-  const moral = clamp(s.carreira.moral + 2 * cont("familia") + 4 * cont("amigos"), 0, 100);
+  const cansaco = clamp(s.carreira.cansaco + 10 * cont("treino") + 6 * cont("bolaParada") - 15 * cont("descanso") + 10 * cont("amigos") + (p.intensidade === "alta" ? 10 : p.intensidade === "leve" ? -10 : 0) + 12, 0, 100);
+  const moral = clamp(s.carreira.moral + 2 * cont("familia") + 4 * cont("amigos") + cont("psicologo"), 0, 100);
   const evolucao = Math.round(100 * (cont("treino") * 0.1 + (p.intensidade === "alta" ? 0.2 : p.intensidade === "leve" ? -0.2 : 0) + (casa.evolucao + efeitosVida(padraoDe(s.carreira)).evolucao) / 100 + s.carreira.bonusEvolucao));
   return { cansaco: Math.round(cansaco), moral: Math.round(moral), evolucao, notaExtra: Math.min(0.3, 0.15 * cont("video")) };
 }
@@ -1607,6 +1609,8 @@ function avancarCopas(pacote: PacoteDados, s: Save, eventos: string[]) {
   }
 }
 
+/** Uma sessão com o psicólogo do esporte: cara para quem ganha pouco, barata para quem ganha muito. */
+export const custoPsicologo = (s: Save) => Math.round(clamp(s.carreira.salario * 0.02, 800, 40000) / 100) * 100;
 export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, partida: Partida | undefined, decisoes: ResultadoDecisao[]): ResumoSemana {
   sincronizar(pacote, s);
   const l = ligaAtual(pacote, s), c = s.carreira, j = s.jogador, rng = rngDe(s, "semana");
@@ -1749,6 +1753,15 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
     const fn = funcaoDoJogador(s), jogou = participacao === "titular" || participacao === "entrou";
     if (fn && jogou) for (const [k, p] of Object.entries(fn.pesos)) if ((ATRIBUTOS as readonly string[]).includes(k) && j.at[k as Atributo] < j.pot) j.at[k as Atributo] = clamp(j.at[k as Atributo] + 0.012 * (p ?? 0), 1, 99);
     j.ex = evoluirExtras(extrasDe(j), j.idade, jogou, plano.foco === "tecnico", extrasDe(j).DET);
+    // treino específico, psicólogo e o que aconteceu em campo
+    const todas = decisoes, cobrou = (sit: string) => todas.filter((d) => d.situacao === sit && d.nivel === 0).length;
+    const grande = (partida?.clima?.peso ?? 1) >= 1.25 && (resumoPartida?.nota ?? 0) >= 7.5;
+    const psi = cont("psicologo"), custo = custoPsicologo(s) * psi;
+    if (psi) { s.casa.saldo -= custo; }
+    const tm = treinarMental(extrasDe(j), { idade: j.idade, bolaParada: cont("bolaParada"), psicologo: psi, papel: c.vestiario?.papel, jogoGrandeBom: grande, faltas: cobrou("faltaPerigosa"), penaltis: cobrou("penalti") });
+    j.ex = tm.ex;
+    const fala = (Object.entries(tm.ganho) as [Extra, number][]).filter(([, v]) => v >= 0.2).map(([k, v]) => `${NOME_EXTRA[k].toLowerCase()} +${v.toFixed(1).replace(".", ",")}`);
+    if (fala.length) eventos.push(`🧠 Mental e bola parada: ${fala.join(", ")}${psi ? ` (psicólogo: ${valorBrl(custo)})` : ""}.`);
   }
   // saúde: desgaste do corpo, lesão grave que vira crônica, crises de dor, equipe particular
   {
@@ -3583,6 +3596,10 @@ export function escolherDilema(pacote: PacoteDados, s: Save, opcao: string): { t
   const depois = (semanas: number) => reg.consequencias.push({ ab: ab + semanas, dilema: d.id, opcao, ...(d.adv ? { adv: d.adv } : {}) });
   const clube = infoClube(pacote, c.clubeId)?.nome ?? "clube";
   let texto = "";
+  { // a decisão deixa marca no mental
+    const m = MENTAL_DILEMA[`${d.id}:${opcao}`], ex = extrasDe(s.jogador);
+    if (m) { for (const [k, v] of Object.entries(m) as [Extra, number][]) ex[k] = clamp(ex[k] + v, 1, 99); s.jogador.ex = ex; }
+  }
   switch (`${d.id}:${opcao}`) {
     case "infiltracao:jogar": c.lesao = 0; c.torcida = clamp((c.torcida ?? 50) + 6, 0, 100); c.fama = clamp(c.fama + 2, 0, 100); depois(rng.int(3, 6)); texto = "Você vai para o jogo. A torcida soube e cantou seu nome no aquecimento."; break;
     case "infiltracao:poupar": c.torcida = clamp((c.torcida ?? 50) - 4, 0, 100); c.relTecnico = clamp(c.relTecnico + 3, 0, 100); texto = "Você fica de fora. O técnico entendeu; parte da arquibancada, não."; break;
@@ -3650,7 +3667,8 @@ export function enredoDaTemporada(pacote: PacoteDados, s: Save): Enredo | undefi
   }
   if (!eu) return undefined;
   const lider = tab[0], vice = tab[1], gapLider = lider.pts - eu.pts, n = tab.length, zona = n - 4;
-  const finalTxt = faltam <= 10 ? `Faltam ${faltam} rodada${faltam === 1 ? "" : "s"}.` : `${feitas} rodadas jogadas.`;
+  if (faltam <= 0) return { capitulo, titulo: pos === 1 ? `Campeão da ${liga.curto}!` : pos > zona ? "A liga acabou na zona de rebaixamento" : `${pos}º lugar na ${liga.curto}`, linha: `A liga terminou com ${eu.pts} pontos. ${pos === 1 ? "A taça é sua." : `O campeão foi o ${nome(lider.clube)}.`} Agora é fechar o ano.` };
+  const finalTxt = faltam <= 0 ? `Campanha encerrada: ${feitas} rodadas.` : faltam <= 10 ? `Faltam ${faltam} rodada${faltam === 1 ? "" : "s"}.` : `${feitas} rodadas jogadas.`;
   if (pos === 1) return { capitulo, titulo: faltam <= 10 ? "Reta final: o título está nas suas mãos" : "Na liderança", linha: `${eu.pts - (vice?.pts ?? 0)} ponto${eu.pts - (vice?.pts ?? 0) === 1 ? "" : "s"} à frente do ${nome(vice?.clube)}. ${finalTxt}` };
   if (gapLider <= 6 && pos <= 4) return { capitulo, titulo: "Caça ao líder", linha: `${pos}º lugar, ${gapLider} ponto${gapLider === 1 ? "" : "s"} atrás do ${nome(lider.clube)}. ${finalTxt}` };
   if (pos > zona) { const salvo = tab[zona - 1]; return { capitulo, titulo: "Luta contra o rebaixamento", linha: `${pos}º lugar, ${salvo.pts - eu.pts} ponto${salvo.pts - eu.pts === 1 ? "" : "s"} do ${nome(salvo.clube)}, o primeiro fora da zona. ${finalTxt}` }; }
