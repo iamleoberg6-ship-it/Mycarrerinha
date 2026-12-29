@@ -84,6 +84,19 @@ const simsubmarino = (cor: string, filete: string) => `<g stroke="${filete}" str
 /** Bola branca com o losango amarelo no meio. */
 const simbolaLosango = (amarelo: string, azul: string) => `<circle cx="13" cy="19" r="10" fill="#FFFFFF" stroke="${T}" stroke-width=".9"/><g fill="none" stroke="${T}" stroke-width=".35" opacity=".45"><path d="M5 14.4 Q8 15.6 7.6 19.6 Q6.6 23 4.4 23.4"/><path d="M21 14.4 Q18 15.6 18.4 19.6 Q19.4 23 21.6 23.4"/><path d="M9.4 9.8 Q13 12 16.6 9.8"/><path d="M8.6 28 Q13 25.8 17.4 28"/></g><path d="M13 12.2 L19.8 19 L13 25.8 L6.2 19 Z" fill="${amarelo}" stroke="${azul}" stroke-width="1.2" stroke-linejoin="round"/>`;
 
+// ramo de oliveira: um galho curvo na diagonal, folhas finas alternadas e três azeitonas
+const ramoOliveira = () => {
+  const P = (t: number): [number, number] => [8 + 10 * t, 22 - 13 * t + 3.2 * Math.sin(Math.PI * t)];
+  let f = "";
+  for (let k = 0; k < 9; k++) {
+    const t = 0.1 + k * 0.1, [x, y] = P(t), [x2, y2] = P(t + 0.01), ang = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI, lado = k % 2 ? 1 : -1;
+    const a = ang + lado * 48, cx = x + Math.cos(a * Math.PI / 180) * 1.7, cy = y + Math.sin(a * Math.PI / 180) * 1.7;
+    f += `<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="1.85" ry=".62" transform="rotate(${a.toFixed(1)} ${cx.toFixed(2)} ${cy.toFixed(2)})" fill="#4E7A2E" stroke="${TINTA}" stroke-width=".22"/>`;
+  }
+  const [tx, ty] = P(1), pts = Array.from({ length: 21 }, (_, i) => P(i / 20)).map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join("");
+  const az = [[0.35, -1], [0.55, 1], [0.72, -1]].map(([t, l]) => { const [x, y] = P(t); return `<ellipse cx="${(x + l * 1.1).toFixed(2)}" cy="${(y + 1.4).toFixed(2)}" rx=".85" ry="1.05" fill="#2B2F1E" stroke="${TINTA}" stroke-width=".2"/>`; }).join("");
+  return `<path d="${pts}" fill="none" stroke="#6B4A22" stroke-width=".7" stroke-linecap="round"/>${f}<ellipse cx="${(tx + .9).toFixed(2)}" cy="${(ty - .5).toFixed(2)}" rx="1.8" ry=".6" transform="rotate(-50 ${(tx + .9).toFixed(2)} ${(ty - .5).toFixed(2)})" fill="#4E7A2E" stroke="${TINTA}" stroke-width=".22"/>${az}`;
+};
 export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: string, borda = 1.6): string {
   // Lazio: o escudo do clube um pouco menor, com a águia de asas abertas em cima segurando ele (como no Benfica)
   if (chave === "IT-LAZ") return `<g transform="translate(4.6 8.2) scale(.66)">${corpoEscudo("IT-LAZ|base", c1, c2r, nome, borda / 0.66)}</g>${aguiaAberta("#D9A93A")}`;
@@ -91,6 +104,17 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
   if (chave === "EN-MCI") return `<g transform="translate(3 7.6) scale(.77)">${corpoEscudo("EN-MCI|base", c1, c2r, nome, borda / 0.77)}</g>${simnavio("#C9A14A", "#FFFFFF")}`;
   // Villareal: uma bola branca com o losango amarelo dentro e o submarino amarelo em cima
   if (chave === "ES-VIL") return `${simbolaLosango(c1 || "#FFE667", c2r || "#005187")}${simsubmarino(c1 || "#FFE667", TINTA)}`;
+  // Bétis Real: listras verticais verdes e brancas e um disco branco com um ramo de oliveira
+  if (chave === "ES-BET") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", v = c1 || "#00954C";
+    return `<defs><clipPath id="escBET"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escBET)">${[0, 2, 4, 6].map((k) => `<rect x="${(k * 26 / 7).toFixed(2)}" y="0" width="${(26 / 7).toFixed(2)}" height="30" fill="${v}"/>`).join("")}</g>`
+      + `<circle cx="13" cy="15.6" r="8" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".7"/><g transform="translate(13 15.6) scale(.8) translate(-13 -15.2)">${ramoOliveira()}</g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
+  // Boca Juniores: escudo azul com uma faixa amarela na diagonal
+  if (chave === "AR-BOC") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
+    return `<defs><clipPath id="escBOC"><path d="${E}"/></clipPath></defs><path d="${E}" fill="${c1 || "#0033A0"}"/><g clip-path="url(#escBOC)"><path d="M-2 5.4 L3.4 0 L29 25.6 L23.6 31 Z" fill="${c2r || "#FFD700"}"/></g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   if (chave.endsWith("|base")) chave = chave.slice(0, -5);
   // seleção: a bandeira do país no lugar do escudo
   if (chave.startsWith("NAT-")) return bandeiraSvg(chave.slice(4), "").replace("<svg ", '<svg x="2" y="2" width="26" height="30" ');
