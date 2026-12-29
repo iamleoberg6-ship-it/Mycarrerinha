@@ -332,6 +332,19 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<circle cx="${cx}" cy="${cy}" r="${ri}" fill="#FFFFFF"/>${listras}<circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="${TINTA}" stroke-width=".45"/>`
       + `<g fill="${am}" stroke="#6B4E12" stroke-width=".3" stroke-linejoin="round"><path d="${pontas}"/><path d="${base}"/></g>${perolas}`;
   }
+  // Getafê: bola azul com um quadrado dentro (à esquerda, cruz amarela no vermelho; à direita, xizinhos brancos no verde)
+  // e uma bola de futebol em cima do quadrado, passando da borda da bola azul
+  if (chave === "ES-GET") {
+    const az = c1 || "#005999", cx = 13, cy = 17.6, R = 10.4, L = 9.6, x0 = cx - L / 2, y0 = cy - L / 2 + .8, m = L / 2;
+    const cruz = `<path d="M${x0 + m / 2 - .6} ${y0 + 1.2} h1.2 v${L / 2 - 1.8} h${m / 2 - 1.2} v1.2 h${-(m / 2 - 1.2)} v${L / 2 - 1.8} h-1.2 v${-(L / 2 - 1.8)} h${-(m / 2 - 1.2)} v-1.2 h${m / 2 - 1.2} Z" fill="#F2C200"/>`;
+    const xs = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => { const x = x0 + m + 0.9 + i * 1.4, y = y0 + 1.1 + j * 3.1 + (i % 2) * 1.5; return `<path d="M${x - .45} ${y - .45} L${x + .45} ${y + .45} M${x + .45} ${y - .45} L${x - .45} ${y + .45}" stroke="#FFFFFF" stroke-width=".35" stroke-linecap="round"/>`; })).join("");
+    const bx = cx, by = y0 - 5.2, br = 3.4;
+    const bola = `<circle cx="${bx}" cy="${by}" r="${br}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".5"/><path d="M${bx} ${by - 1.1} L${bx + 1.05} ${by - .35} L${bx + .65} ${by + .9} H${bx - .65} L${bx - 1.05} ${by - .35} Z" fill="${TINTA}"/>`
+      + `<path d="M${bx} ${by - 1.1} V${by - br} M${bx + 1.05} ${by - .35} L${bx + br} ${by - 1} M${bx + .65} ${by + .9} L${bx + 1.8} ${by + 2.7} M${bx - .65} ${by + .9} L${bx - 1.8} ${by + 2.7} M${bx - 1.05} ${by - .35} L${bx - br} ${by - 1}" stroke="${TINTA}" stroke-width=".35"/>`;
+    return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${az}" stroke="${TINTA}" stroke-width="${borda * 0.7}"/>`
+      + `<rect x="${x0}" y="${y0}" width="${m}" height="${L}" fill="#D7172F"/>${cruz}<rect x="${x0 + m}" y="${y0}" width="${m}" height="${L}" fill="#1E8A3E"/>${xs}`
+      + `<rect x="${x0}" y="${y0}" width="${L}" height="${L}" fill="none" stroke="#FFFFFF" stroke-width=".6"/>${bola}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
