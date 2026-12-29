@@ -180,6 +180,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<defs><clipPath id="escSEV"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escSEV)">${[0, 2, 4, 6].map((k) => `<rect x="${(k * 26 / 7).toFixed(2)}" y="0" width="${(26 / 7).toFixed(2)}" height="30" fill="${vm}"/>`).join("")}</g>`
       + `<circle cx="${cx}" cy="${cy}" r="6.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".6"/>${bola}<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Sanderlande: um quadrado de xadrez (4 casas vermelhas e brancas) com filetes dourados, um cavalo preto de cada lado segurando e a faixa vermelha com o nome
+  if (chave === "EN-SUN") {
+    const OURO = "#D4A537", vm = c1 || "#EB172B";
+    const cavaloP = `<path d="M6.2 1.2 C7.4 1.6 8.6 2.6 8.8 3.4 L8.4 4.2 C7.6 4.4 6.8 4 6.4 3.8 C6 4.8 6.2 5.8 6.6 6.4 L8.6 6.2 L8.4 7.8 L7.8 7.6 L7.8 6.9 L6.2 8.2 C5.6 9.6 5 10.2 4.6 10.4 L5.2 13.6 L4.2 13.6 L3.8 11.6 L3.2 13.6 L2.2 13.6 L2.6 11 C1.6 10.4 1.4 9 1.8 8 C.4 8.4 -.2 10.2 .4 11.4 C-1 10.6 -.6 7.6 1.6 7 C2.6 5.8 3.6 4 4.4 2.6 L5.2 .2 L5.6 1 L5.8 .4 Z" fill="#141414" stroke="#000000" stroke-width=".35" stroke-linejoin="round"/>`
+      + `<path d="M5 1.4 C4.3 2.6 3.7 3.8 3 5.2" fill="none" stroke="#000000" stroke-width=".7" stroke-linecap="round"/><circle cx="6.9" cy="2.3" r=".3" fill="#EFEFEF"/><circle cx="8.3" cy="3.6" r=".18" fill="#EFEFEF"/>`;
+    const x0 = 7.8, y0 = 8.2, L = 10.4, m = L / 2;
+    const casas = `<rect x="${x0}" y="${y0}" width="${m}" height="${m}" fill="${vm}"/><rect x="${x0 + m}" y="${y0}" width="${m}" height="${m}" fill="#FFFFFF"/><rect x="${x0}" y="${y0 + m}" width="${m}" height="${m}" fill="#FFFFFF"/><rect x="${x0 + m}" y="${y0 + m}" width="${m}" height="${m}" fill="${vm}"/>`;
+    const filetes = `<rect x="${x0}" y="${y0}" width="${L}" height="${L}" fill="none" stroke="${OURO}" stroke-width="1"/><path d="M${x0 + m} ${y0} V${y0 + L} M${x0} ${y0 + m} H${x0 + L}" stroke="${OURO}" stroke-width=".6"/>`;
+    return casas + filetes + `<g transform="translate(.6 7.4)">${cavaloP}</g><g transform="translate(25.4 7.4) scale(-1 1)">${cavaloP}</g>`
+      + `<path d="M1 21.4 H25 L24 23.4 L25 25.4 H1 L2 23.4 Z" fill="${vm}" stroke="#5A0A12" stroke-width=".35" stroke-linejoin="round"/>`
+      + `<text x="13" y="24.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.2" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF">${(nome ?? "Sanderlande").toUpperCase()}</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
