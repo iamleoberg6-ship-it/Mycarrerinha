@@ -666,6 +666,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     const torre = (x: number) => `<path d="M${x - 2.1} 10.4 V8 H${x - 2.1} V6.6 H${x - 1.3} V7.6 H${x - .4} V6.6 H${x + .4} V7.6 H${x + 1.3} V6.6 H${x + 2.1} V10.4 Z" fill="${vd}"/>`;
     return `<circle cx="${cx}" cy="${cy}" r="12.2" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><g transform="translate(0 1.5)">${W}${torre(7.4)}${torre(18.6)}</g>`;
   }
+  // Céltic: bola branca com um trevo verde de quatro folhas dentro
+  if (chave === "SC-CEL") {
+    const vd = "#018749", cx = 13, cy = 14;
+    // folha em forma de coração, apontando para o centro (desenhada para cima e girada)
+    const folha = `M0 0 C-1.2 -1.4 -4.6 -2.6 -4.4 -5.2 C-4.2 -7 -1.8 -7.4 0 -5.6 C1.8 -7.4 4.2 -7 4.4 -5.2 C4.6 -2.6 1.2 -1.4 0 0 Z`;
+    const folhas = [45, 135, 225, 315].map((g) => `<path d="${folha}" transform="translate(${cx} ${cy}) rotate(${g})" fill="${vd}" stroke="#FFFFFF" stroke-width=".35" stroke-linejoin="round"/>`).join("");
+    return `<circle cx="13" cy="15" r="12.2" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/>`
+      + `<path d="M${cx} ${cy} Q${cx + .8} ${cy + 5} ${cx + 3} ${cy + 9.4}" fill="none" stroke="${vd}" stroke-width="1.1" stroke-linecap="round"/>${folhas}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
