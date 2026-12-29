@@ -586,6 +586,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<defs><clipPath id="escAUG"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escAUG)"><rect x="0" y="0" width="13" height="30" fill="${vm}"/></g>`
       + `${planta}${vaso}<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
   }
+  // Hoffenhaim: escudo dividido na diagonal, azul em cima e branco embaixo, com o nome em azul na diagonal,
+  // logo abaixo da divisão, na parte branca
+  if (chave === "DE-TSG") {
+    const E = FORMAS[0], az = c1 || "#1C63B7";
+    return `<defs><clipPath id="escTSG"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/>`
+      + `<g clip-path="url(#escTSG)"><path d="M0 0 H26 V2.2 L0 26 Z" fill="${az}"/></g>`
+      + `<text transform="translate(14.6 16.9) rotate(-42.5)" x="0" y="0" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.6" textLength="17" lengthAdjust="spacingAndGlyphs" fill="${az}">${(nome ?? "Hoffenhaim").toUpperCase()}</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
