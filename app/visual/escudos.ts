@@ -397,6 +397,16 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     const coroa = `<g fill="#F2C200" stroke="#6B4E12" stroke-width=".4" stroke-linejoin="round"><path d="M7.2 8 L6.4 3.4 L9.4 5.4 L13 1.6 L16.6 5.4 L19.6 3.4 L18.8 8 Z"/><rect x="7" y="7.4" width="12" height="1.4" rx=".4"/><circle cx="6.4" cy="3.2" r=".6"/><circle cx="13" cy="1.5" r=".7"/><circle cx="19.6" cy="3.2" r=".6"/></g><circle cx="13" cy="5.8" r=".55" fill="#D7172F"/>`;
     return `${coroa}<defs><clipPath id="escASM"><path d="${E}"/></clipPath></defs><g clip-path="url(#escASM)">${listras}</g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}" stroke-linejoin="round"/>`;
   }
+  // Vovô Alvinegro: escudo todo preto com três listras brancas bem fininhas embaixo, uma faixa branca na diagonal e,
+  // em cima da faixa (sem as listras), cinco estrelinhas brancas
+  if (chave === "CEA") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
+    const estrela = (x: number, y: number, r: number) => `<polygon points="${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .42 : r; return `${(x + rr * Math.cos(a)).toFixed(2)},${(y + rr * Math.sin(a)).toFixed(2)}`; }).join(" ")}" fill="#FFFFFF"/>`;
+    const est = [[4.6, 4.4], [8.4, 3.6], [12.2, 3.2], [5.6, 8.2], [9.6, 7]].map(([x, y]) => estrela(x, y, 1.15)).join("");
+    return `<defs><clipPath id="escCEA"><path d="${E}"/></clipPath><clipPath id="escCEAb"><path d="M0 17.6 L26 5.4 V30 H0 Z"/></clipPath></defs><path d="${E}" fill="#0A0A0A"/>`
+      + `<g clip-path="url(#escCEA)"><g clip-path="url(#escCEAb)">${[8.2, 13, 17.8].map((x) => `<rect x="${x - .3}" y="0" width=".6" height="30" fill="#FFFFFF"/>`).join("")}</g>`
+      + `<path d="M-1 14.6 L27 1.6 L27 5.2 L-1 18.2 Z" fill="#FFFFFF"/></g>${est}<path d="${E}" fill="none" stroke="#5A5A5A" stroke-width="${borda * 0.7}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
