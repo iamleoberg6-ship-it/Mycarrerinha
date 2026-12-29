@@ -443,6 +443,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<g transform="translate(13 14.6) scale(.96) translate(-13 -7.4)">${aguiaAberta("#E2B53A", "#5A3E0E")}</g>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Monza Brianzola: escudo todo vermelho, três sinais de mais brancos em cima e uma espada branca de ponta para baixo
+  if (chave === "IT-MON") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", vm = c1 || "#E30613";
+    const mais = (x: number, y: number) => `<path d="M${x - .55} ${y - 1.9} h1.1 v1.35 h1.35 v1.1 h-1.35 v1.35 h-1.1 v-1.35 h-1.35 v-1.1 h1.35 Z" fill="#FFFFFF"/>`;
+    const espada = `<g fill="#FFFFFF" stroke="${TINTA}" stroke-width=".35" stroke-linejoin="round"><rect x="12.3" y="7.4" width="1.4" height="3.2" rx=".4"/><circle cx="13" cy="7.2" r=".9"/><rect x="8.6" y="10.4" width="8.8" height="1.4" rx=".6"/><path d="M12.1 11.8 H13.9 V23.6 L13 26.4 L12.1 23.6 Z"/></g>`;
+    return `<path d="${E}" fill="${vm}"/>${mais(6.4, 5.4)}${mais(13, 3.8)}${mais(19.6, 5.4)}${espada}<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
