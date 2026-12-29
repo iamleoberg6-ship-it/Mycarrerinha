@@ -287,6 +287,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<defs><clipPath id="escRAY"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escRAY)">${raio}</g>${quadrado}`
       + `<g transform="translate(7.4 18.6) scale(.55) translate(-13 -15.2)">${ramoOliveira()}</g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Elxe: escudo em três faixas (branco em cima, vermelho no meio, azul embaixo), uma casa dourada e o nome em verde
+  if (chave === "ES-ELC") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", verde = c2r || "#05642C", ouro = "#E2B53A";
+    const casa = `<g fill="${ouro}" stroke="#6B4E12" stroke-width=".4" stroke-linejoin="round"><path d="M7.6 15.2 L13 10.6 L18.4 15.2 Z"/><rect x="8.6" y="15.2" width="8.8" height="6.4"/><rect x="15.4" y="11.2" width="1.4" height="2.6"/></g>`
+      + `<rect x="11.9" y="17.6" width="2.2" height="4" fill="#6B4E12"/><rect x="9.6" y="16.4" width="1.6" height="1.6" fill="#6B4E12"/><rect x="14.8" y="16.4" width="1.6" height="1.6" fill="#6B4E12"/>`;
+    return `<defs><clipPath id="escELC"><path d="${E}"/></clipPath></defs><g clip-path="url(#escELC)"><rect x="0" y="0" width="26" height="9.4" fill="#FFFFFF"/><rect x="0" y="9.4" width="26" height="9.6" fill="#D7172F"/><rect x="0" y="19" width="26" height="11" fill="#1B4E9B"/></g>`
+      + `<text x="13" y="7.4" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="5.4" letter-spacing=".4" fill="${verde}">${(nome ?? "Elxe").toUpperCase()}</text>${casa}`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
