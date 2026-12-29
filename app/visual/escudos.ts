@@ -278,6 +278,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="M${cx - r * 0.25} ${cy - r * 0.62} h${r * 0.5} M${cx - r * 0.25} ${cy - r * 0.42} h${r * 0.5}" stroke="#F3E3C8" stroke-width=".4"/><circle cx="${cx - r * 0.35}" cy="${cy - r * 0.4}" r="${r * 0.18}" fill="#ffffff55"/>`;
     return `${bandeiraFlamula([az, "#FFFFFF", az, "#FFFFFF", az], 4.6, 23.6, 3.4, 15.4)}${bola}`;
   }
+  // Raio Vallecano: escudo branco com um raio vermelho cruzando na diagonal, um ramo de louro e um quadrado vermelho com duas pás pretas cruzadas
+  if (chave === "ES-RAY") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", vm = c2r && c2r !== "#FFFFFF" ? c2r : "#E30613";
+    const raio = `<path d="M3.4 3.2 L11.2 10.6 L9.6 11.6 L18.6 19.8 L16.8 20.8 L23.2 27 L13.4 21.4 L15.4 20.4 L6.6 13.6 L8.4 12.6 Z" fill="${vm}" stroke="${TINTA}" stroke-width=".4" stroke-linejoin="round"/>`;
+    const pa = `<path d="M-.3 -3.6 H.3 V1.2 H-.3 Z" fill="#0A0A0A"/><path d="M-1.1 1 H1.1 L1 3.2 Q0 4.2 -1 3.2 Z" fill="#0A0A0A"/><path d="M-.9 -4.2 H.9 V-3.4 H-.9 Z" fill="#0A0A0A"/>`;
+    const quadrado = `<rect x="15.2" y="3.4" width="7.6" height="7.6" fill="${vm}" stroke="${TINTA}" stroke-width=".4"/><g transform="translate(19 7.2) rotate(40)">${pa}</g><g transform="translate(19 7.2) rotate(-40)">${pa}</g>`;
+    return `<defs><clipPath id="escRAY"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escRAY)">${raio}</g>${quadrado}`
+      + `<g transform="translate(7.4 18.6) scale(.55) translate(-13 -15.2)">${ramoOliveira()}</g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
