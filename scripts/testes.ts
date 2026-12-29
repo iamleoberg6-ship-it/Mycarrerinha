@@ -1,5 +1,6 @@
 // Testes do motor: fórmulas do documento e propriedades da simulação.
 import assert from "node:assert/strict";
+import { fatoresDe } from "../src/dificuldade.js";
 import { readdirSync, readFileSync } from "node:fs";
 import { mundo as mundoT } from "../src/mundo.js";
 import * as CP from "../src/competicoes.js";
@@ -2360,4 +2361,17 @@ teste("Comemorações: entram na fila uma vez, a mais importante primeiro, e a S
   for (let w = 0; w < SEMANAS_TEMPORADA * 3; w++) { semanaAutomatica(pacote, s); assert.ok(jogoMod.metasNaMira(pacote, s).length <= 3); }
   const n = jogoMod.numerosDaCarreira(s), h = s.carreira.historico.filter((t) => !t.fase);
   assert.equal(n.g, h.reduce((a, t) => a + t.gols, 0) + s.carreira.stats.gols);
+});
+teste("Dificuldade: Realista rende menos gols que Lenda com o mesmo jogador; carreira antiga (sem o campo) continua como era", () => {
+  const r = criarJogador({ nome: "Teste Dif", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "dif-teste" });
+  const golsCom = (d?: "lenda" | "realista") => {
+    const dados = { resultado: r, aparencia: {}, clube: "FLA", ...(d ? { dificuldade: d } : {}) };
+    const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "dif-teste");
+    assert.equal(s.dificuldade, d);
+    for (let w = 0; w < SEMANAS_TEMPORADA * 4; w++) semanaAutomatica(pacote, s);
+    return s.carreira.historico.reduce((a, t) => a + t.gols, 0) + s.carreira.stats.gols;
+  };
+  const lenda = golsCom("lenda"), real = golsCom("realista");
+  assert.ok(real < lenda, `realista ${real} < lenda ${lenda}`);
+  assert.deepEqual(fatoresDe(undefined), fatoresDe("lenda"), "sem o campo é o jogo como era");
 });

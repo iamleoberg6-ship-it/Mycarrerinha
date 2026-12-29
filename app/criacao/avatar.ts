@@ -196,6 +196,30 @@ function largura(f: Forma, y: number): number {
   }
   return y < f.T ? 0 : f.plano;
 }
+/** Volume do rosto em estilo de ilustração esportiva: luz vinda da esquerda, sombras suaves e desfocadas
+ *  (lado direito, órbitas, lateral do nariz, maçãs, embaixo do lábio e do queixo) e luzes na testa, no nariz e nas maçãs. */
+function volumeRosto(f: Forma, pele: string, blur: string, blurForte: string): string {
+  const esc = mistura(pele, "#3A1606", 0.34), med = mistura(pele, "#3A1606", 0.18), luz = mistura(pele, "#FFF4E2", 0.32), quente = mistura(pele, "#C8503A", luminancia(pele) > 0.5 ? 0.22 : 0.08);
+  const ys = [f.T, 92, 112, 132, 152, 172, 192, 206, f.Q];
+  const borda = ys.map((y) => `${f1(150 + 0.30 * largura(f, y) + 10 * Math.sin(((y - f.T) / (f.Q - f.T)) * Math.PI))} ${y}`);
+  const lado = `M${borda.join(" L")} L270 ${f.Q + 10} L270 ${f.T - 10} Z`;
+  const wB = largura(f, 176);
+  return `<g filter="url(#${blurForte})"><path d="${lado}" fill="${esc}" opacity=".85"/></g>
+    <g filter="url(#${blur})">
+      <ellipse cx="129" cy="136" rx="17" ry="8" fill="${med}" opacity=".75"/><ellipse cx="171" cy="136" rx="17" ry="8" fill="${esc}" opacity=".75"/>
+      <path d="M156 140 Q161 160 162 174 L156 176 Q154 158 152 142 Z" fill="${esc}" opacity=".7"/>
+      <ellipse cx="150" cy="183" rx="11" ry="3.5" fill="${esc}" opacity=".65"/>
+      <ellipse cx="150" cy="207" rx="9" ry="3.4" fill="${med}" opacity=".8"/>
+      <path d="M${f1(150 - wB + 4)} 172 Q${f1(150 - wB + 10)} 184 ${f1(150 - wB + 18)} 190" stroke="${med}" stroke-width="7" fill="none" opacity=".55"/>
+      <path d="M${f1(150 + wB - 4)} 168 Q${f1(150 + wB - 10)} 184 ${f1(150 + wB - 18)} 192" stroke="${esc}" stroke-width="9" fill="none" opacity=".7"/>
+      <path d="M${f1(150 - f.w199)} ${f.Q - 6} Q150 ${f.Q + 4} ${f1(150 + f.w199)} ${f.Q - 6}" stroke="${esc}" stroke-width="6" fill="none" opacity=".45"/>
+      <ellipse cx="${f1(150 - 0.45 * f.w150)}" cy="166" rx="12" ry="7" fill="${quente}" opacity=".35"/><ellipse cx="${f1(150 + 0.45 * f.w150)}" cy="166" rx="11" ry="6" fill="${quente}" opacity=".25"/>
+      <ellipse cx="${f1(150 - 0.25 * f.w100)}" cy="${f.T + 26}" rx="${f1(0.38 * f.w100)}" ry="12" fill="${luz}" opacity=".7"/>
+      <path d="M148 146 Q147 160 147.5 170" stroke="${luz}" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".9"/>
+      <ellipse cx="${f1(150 - 0.52 * f.w150)}" cy="157" rx="9" ry="5" fill="${luz}" opacity=".7"/>
+      <ellipse cx="146" cy="214" rx="6" ry="2.6" fill="${luz}" opacity=".5"/>
+    </g>`;
+}
 /** Lado escuro do rosto (luz vindo da esquerda). */
 function sombraRosto(f: Forma): string {
   const ys = [f.T, 90, 110, 130, 150, 170, 190, 205, f.Q];
@@ -228,6 +252,34 @@ function recorte(d: string, conteudo: string): string {
   const id = novoId("rc");
   return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${conteudo}</g>`;
 }
+/** Filtro de desfoque do retrato que está sendo desenhado (sombra do cabelo na testa). */
+let blurAtual = "";
+/** Cabelo com volume: degradê (luz em cima à esquerda), sombra por dentro da borda e o contorno fino. */
+function cab(d: string, cor: string): string {
+  const id = novoId("cg"), luz = mistura(cor, "#FFFFFF", luminancia(cor) < 0.2 ? 0.16 : 0.24), esc = mistura(cor, "#000000", 0.35);
+  return `<defs><linearGradient id="${id}" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="${luz}"/><stop offset=".45" stop-color="${cor}"/><stop offset="1" stop-color="${esc}"/></linearGradient></defs>`
+    + `<path d="${d}" fill="url(#${id})" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/>`;
+}
+/** Mechas: fios finos em dois tons, para o cabelo não parecer um capacete. */
+function mechas(f: Forma, cor: string, n = 16, alto = 0): string {
+  const w = f.w100, T = f.T - alto, esc = mistura(cor, "#000000", 0.4), luz = mistura(cor, "#FFFFFF", luminancia(cor) < 0.2 ? 0.22 : 0.3);
+  let o = "";
+  for (let i = 0; i < n; i++) {
+    const k = -0.95 + (1.9 * i) / (n - 1), x = 150 + k * w, y0 = T + 34 + Math.abs(k) * 10, dx = k * 10 + 6;
+    o += `<path d="M${f1(x)} ${f1(y0)} Q${f1(x + dx * 0.4)} ${f1(y0 - 22)} ${f1(x + dx)} ${f1(T - 4)}" stroke="${i % 3 ? esc : luz}" stroke-width="${i % 3 ? 1.1 : 1.4}" fill="none" stroke-linecap="round" opacity="${i % 3 ? 0.55 : 0.6}"/>`;
+  }
+  return o;
+}
+/** Cachos e crespo: muitas voltinhas em três tons (textura de verdade, não pontinhos). */
+function molas(x0: number, y0: number, w: number, h: number, cor: string, n: number, r = 3): string {
+  const tons = [mistura(cor, "#000000", 0.45), mistura(cor, "#FFFFFF", luminancia(cor) < 0.2 ? 0.2 : 0.28), mistura(cor, "#000000", 0.2)];
+  let o = "";
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((i * 41) % 97) / 97 * w, y = y0 + ((i * 29) % 83) / 83 * h, rr = r * (0.7 + ((i * 13) % 7) / 10);
+    o += `<path d="M${f1(x - rr)} ${f1(y)} a${f1(rr)} ${f1(rr)} 0 1 1 ${f1(rr * 1.4)} ${f1(rr * 0.9)}" stroke="${tons[i % 3]}" stroke-width="${i % 3 === 1 ? 1.1 : 1.4}" fill="none" stroke-linecap="round" opacity=".85"/>`;
+  }
+  return o;
+}
 const contorno = (d: string, fill: string, extra = "") => `<path d="${d}" fill="${fill}" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"${extra}/>`;
 
 /** Massa de cabelo atrás da cabeça. */
@@ -238,7 +290,8 @@ function cabeloAtras(c: Cabelo, f: Forma, cor: string): string {
       const r = w + 26, cy = T + 40;
       let borda = "";
       for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; borda += `<circle cx="${f1(150 + r * Math.cos(a))}" cy="${f1(cy + r * Math.sin(a))}" r="8"/>`; }
-      return `<g fill="${cor}" stroke="${TINTA}" stroke-width="${TRACO}">${borda}</g><circle cx="150" cy="${cy}" r="${r}" fill="${cor}"/>`;
+      const id = novoId("bp");
+      return `<g fill="${cor}" stroke="${TINTA}" stroke-width="${TRACO}">${borda}</g><circle cx="150" cy="${cy}" r="${r}" fill="${cor}"/><clipPath id="${id}"><circle cx="150" cy="${cy}" r="${r + 6}"/></clipPath><g clip-path="url(#${id})"><circle cx="${150 - r * 0.3}" cy="${cy - r * 0.35}" r="${r * 0.8}" fill="${mistura(cor, "#FFFFFF", 0.1)}" opacity=".5"/><g opacity=".6">${molas(150 - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12, cor, 260, 3.4)}</g></g>`;
     }
     case "longo": {
       const d = `M${150 - w - 12} 140 C${150 - w - 16} ${T + 4} ${150 - 40} ${T - 16} 150 ${T - 16} C${150 + 40} ${T - 16} ${150 + w + 16} ${T + 4} ${150 + w + 12} 140 L${150 + w + 18} 252 Q150 262 ${150 - w - 18} 252 Z`;
@@ -276,7 +329,7 @@ function cabeloFrente(c: Cabelo, f: Forma, cor: string, pele: string): string {
   const brilho = luminancia(cor) < 0.3 ? mistura(cor, "#FFFFFF", 0.08) : mistura(cor, "#FFFFFF", 0.16);
   const reflexo = `<path d="M${150 - 0.5 * w} ${T + 4} Q${150 - 0.2 * w} ${T - 6} ${150 + 0.1 * w} ${T - 5}" stroke="${brilho}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
   switch (c) {
-    case "entradas": { const d = calota(f, { volume: 3, testa: T + 12 }); return contorno(d, cor) + recorte(d, fios(f, s) + reflexo) + `<path d="M${150 - 0.42 * w} ${T + 16} Q${150 - 0.3 * w} ${T + 4} ${150 - 0.18 * w} ${T + 10} M${150 + 0.42 * w} ${T + 16} Q${150 + 0.3 * w} ${T + 4} ${150 + 0.18 * w} ${T + 10}" stroke="${pele}" stroke-width="7" fill="none" stroke-linecap="round"/>`; }
+    case "entradas": { const d = calota(f, { volume: 3, testa: T + 12 }); return cab(d, cor) + recorte(d, mechas(f, cor) + reflexo) + `<path d="M${150 - 0.42 * w} ${T + 16} Q${150 - 0.3 * w} ${T + 4} ${150 - 0.18 * w} ${T + 10} M${150 + 0.42 * w} ${T + 16} Q${150 + 0.3 * w} ${T + 4} ${150 + 0.18 * w} ${T + 10}" stroke="${pele}" stroke-width="7" fill="none" stroke-linecap="round"/>`; }
     case "calvicie": {
       // topo careca (com o brilho) e o cabelo só nas laterais, acima das orelhas
       const lado = (k: -1 | 1) => { const x0 = 150 + k * (f.w100 + 1), x1 = 150 + k * (largura(f, 132) + 2); return `<path d="M${f1(x0)} 96 Q${f1(x0 + k * 7)} 112 ${f1(x1)} 134 L${f1(x1 - k * 9)} 132 Q${f1(x0 - k * 4)} 114 ${f1(x0 - k * 9)} 100 Z" fill="${cor}" stroke="${TINTA}" stroke-width="1.6" stroke-linejoin="round"/>`; };
@@ -290,10 +343,10 @@ function cabeloFrente(c: Cabelo, f: Forma, cor: string, pele: string): string {
       for (let i = 0; i < 70; i++) pts += `<circle cx="${f1(150 - w + ((i * 37) % 97) / 97 * 2 * w)}" cy="${f1(T - 2 + ((i * 53) % 61) / 61 * 58)}" r="1" fill="${escurecer(cr, 0.75)}"/>`;
       return contorno(d, cr) + recorte(d, pts);
     }
-    case "curto": return contorno(cheia, cor) + recorte(cheia, fios(f, s) + reflexo);
+    case "curto": return cab(cheia, cor) + recorte(cheia, mechas(f, cor) + reflexo);
     case "pompadour": {
       const d = calota(f, { volume: 24, testa: T + 26 });
-      return contorno(d, cor) + recorte(d, `<path d="M${f1(150 - 0.5 * w)} ${T - 4} Q150 ${T - 18} ${f1(150 + 0.6 * w)} ${T + 2}" stroke="${brilho}" stroke-width="4" fill="none" stroke-linecap="round"/>` + fios(f, s));
+      return cab(d, cor) + recorte(d, `<path d="M${f1(150 - 0.5 * w)} ${T - 4} Q150 ${T - 18} ${f1(150 + 0.6 * w)} ${T + 2}" stroke="${brilho}" stroke-width="4" fill="none" stroke-linecap="round"/>` + mechas(f, cor));
     }
     case "espetado": {
       let picos = "";
@@ -304,21 +357,21 @@ function cabeloFrente(c: Cabelo, f: Forma, cor: string, pele: string): string {
       const d = calota(f, { volume: 9, testa: T + 22 });
       let tufos = "";
       for (let k = 0; k < 9; k++) { const x = 150 - w * 0.8 + (k * w * 1.6) / 8; tufos += `<path d="M${f1(x)} ${T - 6} q${k % 2 ? 5 : -5} -10 ${k % 3 ? 4 : -3} -16" stroke="${s}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`; }
-      return contorno(d, cor) + recorte(d, tufos + reflexo);
+      return cab(d, cor) + recorte(d, tufos + reflexo);
     }
     case "emo": {
       const d = calota(f, { volume: 6, testa: T + 22 });
       const franja = `M${f1(150 - w - 2)} ${T + 40} Q${f1(150 - 0.2 * w)} ${T - 6} ${f1(150 + 0.6 * w)} ${T + 4} Q${f1(150 + 0.3 * w)} ${T + 24} ${f1(150 - 0.1 * w)} ${T + 44} Q${f1(150 - 0.6 * w)} ${T + 30} ${f1(150 - w - 2)} ${T + 40} Z`;
-      return contorno(d, cor) + contorno(franja, cor);
+      return cab(d, cor) + cab(franja, cor);
     }
     case "degrade": {
       const lados = calota(f, { volume: 1, folga: 1.5, testa: T + 28 });
       const topo = calota({ ...f, w100: f.w100 - 12 }, { volume: 7, tempora: 104, testa: T + 24, folga: 2 });
-      return contorno(lados, mistura(cor, pele, 0.55)) + recorte(lados, `<path d="${calota(f, { volume: 1, folga: 1.5, tempora: 112, testa: T + 26 })}" fill="${mistura(cor, pele, 0.25)}"/>`) + `<path d="${topo}" fill="${cor}"/>` + recorte(topo, fios(f, s) + reflexo) + `<path d="${calotaPartes({ ...f, w100: f.w100 - 12 }, { volume: 7, tempora: 104, testa: T + 22, folga: 2 }).borda}" fill="none" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linecap="round"/>`;
+      return contorno(lados, mistura(cor, pele, 0.55)) + recorte(lados, `<path d="${calota(f, { volume: 1, folga: 1.5, tempora: 112, testa: T + 26 })}" fill="${mistura(cor, pele, 0.25)}"/>`) + cab(topo, cor) + recorte(topo, mechas(f, cor) + reflexo) + `<path d="${calotaPartes({ ...f, w100: f.w100 - 12 }, { volume: 7, tempora: 104, testa: T + 22, folga: 2 }).borda}" fill="none" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linecap="round"/>`;
     }
     case "topete": {
       const d = calota(f, { volume: 17, testa: T + 22 });
-      return contorno(d, cor) + recorte(d, `<path d="M${150 - 0.55 * w} ${T + 18} C${150 - 0.4 * w} ${T - 12} ${150 + 0.2 * w} ${T - 22} ${150 + 0.7 * w} ${T - 2}" stroke="${s}" stroke-width="2.4" fill="none"/><path d="M${150 - 0.2 * w} ${T + 20} C${150 - 0.05 * w} ${T} ${150 + 0.3 * w} ${T - 8} ${150 + 0.75 * w} ${T + 10}" stroke="${s}" stroke-width="2" fill="none"/>` + reflexo);
+      return cab(d, cor) + recorte(d, `<path d="M${150 - 0.55 * w} ${T + 18} C${150 - 0.4 * w} ${T - 12} ${150 + 0.2 * w} ${T - 22} ${150 + 0.7 * w} ${T - 2}" stroke="${s}" stroke-width="2.4" fill="none"/><path d="M${150 - 0.2 * w} ${T + 20} C${150 - 0.05 * w} ${T} ${150 + 0.3 * w} ${T - 8} ${150 + 0.75 * w} ${T + 10}" stroke="${s}" stroke-width="2" fill="none"/>` + reflexo);
     }
     case "franja": {
       const n = 8, y0 = T + 34;
@@ -326,9 +379,9 @@ function cabeloFrente(c: Cabelo, f: Forma, cor: string, pele: string): string {
       for (let k = 0; k < n; k++) { const x0 = 150 - w + 2 + (k * (2 * w - 4)) / n, x1 = 150 - w + 2 + ((k + 1) * (2 * w - 4)) / n; serra += ` L${f1((x0 + x1) / 2)} ${T + 48 + (k % 2) * 4} L${f1(x1)} ${y0}`; }
       const preench = `${serra} L${150 + w + 6} ${T} L${150 - w - 6} ${T} Z`;
       const rosto = contornoRosto(f);
-      return contorno(cheia, cor) + recorte(rosto, `<path d="${preench}" fill="${cor}"/><path d="${serra}" fill="none" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/>`);
+      return cab(cheia, cor) + recorte(rosto, `<path d="${preench}" fill="${cor}"/><path d="${serra}" fill="none" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/>`);
     }
-    case "ondulado": return contorno(cheia, cor) + recorte(cheia, `<path d="M${150 - w} ${T + 12} Q${150 - 0.5 * w} ${T + 26} ${150 - 0.05 * w} ${T + 10} Q${150 + 0.4 * w} ${T - 4} ${150 + w} ${T + 12}" stroke="${s}" stroke-width="3" fill="none"/>${reflexo}`);
+    case "ondulado": return cab(cheia, cor) + recorte(cheia, `<path d="M${150 - w} ${T + 12} Q${150 - 0.5 * w} ${T + 26} ${150 - 0.05 * w} ${T + 10} Q${150 + 0.4 * w} ${T - 4} ${150 + w} ${T + 12}" stroke="${s}" stroke-width="3" fill="none"/>${reflexo}`);
     case "cacheado": {
       let cachos = "";
       const rx = w + 4, ry = 54;
@@ -337,55 +390,58 @@ function cabeloFrente(c: Cabelo, f: Forma, cor: string, pele: string): string {
     }
     case "crespo": {
       const d = calota(f, { volume: 5, testa: T + 22 });
-      let cachos = "";
-      for (let k = 0; k < 34; k++) { const x = 150 - w + ((k * 41) % 89) / 89 * 2 * w, y = T - 6 + ((k * 29) % 47) / 47 * 34; cachos += `<path d="M${f1(x)} ${f1(y)} a2.6 2.6 0 1 1 3.4 3" stroke="${s}" stroke-width="1.6" fill="none"/>`; }
-      return contorno(d, cor) + recorte(d, cachos);
+      return cab(d, cor) + recorte(d, molas(150 - w, T - 10, 2 * w, 42, cor, 90, 2.6));
     }
-    case "blackpower": return `<path d="${calota(f, { volume: 2, testa: T + 22 })}" fill="${cor}"/>`;
+    case "blackpower": { const d = calota(f, { volume: 2, testa: T + 22 }); return `<path d="${d}" fill="${cor}"/>` + recorte(d, molas(150 - w, T - 8, 2 * w, 36, cor, 60, 3)); }
     case "trancas": {
-      let linhas = "";
-      for (const k of [-0.62, -0.38, -0.13, 0.13, 0.38, 0.62]) linhas += `<path d="M${150 + k * w} ${T + 30} Q${150 + k * w * 1.1} ${T + 8} ${150 + k * w * 1.25} ${T - 12}" stroke="${s}" stroke-width="3" fill="none" stroke-dasharray="4 2.5"/><path d="M${150 + (k + 0.12) * w} ${T + 28} Q${150 + (k + 0.12) * w * 1.1} ${T + 8} ${150 + (k + 0.12) * w * 1.25} ${T - 12}" stroke="${TINTA}" stroke-width="1" fill="none" opacity="0.6"/>`;
-      return contorno(cheia, cor) + recorte(cheia, linhas);
+      // fileiras de trança rente (nagô): gomos encadeados, com o couro aparecendo entre as fileiras
+      const couro = mistura(cor, pele, 0.55), luzT = mistura(cor, "#FFFFFF", 0.22);
+      let linhas = `<path d="${cheia}" fill="${couro}"/>`;
+      for (const k of [-0.78, -0.52, -0.26, 0, 0.26, 0.52, 0.78]) {
+        for (let t = 0; t < 13; t++) {
+          const u = t / 12, x = 150 + k * w * (1 + 0.22 * u), y = T + 32 - u * 50, ang = f1((t % 2 ? 28 : -28) + k * 18);
+          linhas += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="2.3" ry="3.4" transform="rotate(${ang} ${f1(x)} ${f1(y)})" fill="${cor}" stroke="${mistura(cor, "#000", 0.5)}" stroke-width=".5"/><path d="M${f1(x - 1)} ${f1(y - 2)} l1.6 1.4" stroke="${luzT}" stroke-width=".7" stroke-linecap="round"/>`;
+        }
+      }
+      return contorno(cheia, couro) + recorte(cheia, linhas);
     }
     case "dreads": {
       let raizes = "";
       for (const k of [-0.7, -0.35, 0, 0.35, 0.7]) raizes += `<path d="M${150 + k * w} ${T + 30} Q${150 + k * w * 1.1} ${T + 10} ${150 + k * w * 1.25} ${T - 12}" stroke="${s}" stroke-width="5" fill="none"/>`;
-      return contorno(cheia, cor) + recorte(cheia, raizes);
+      return cab(cheia, cor) + recorte(cheia, raizes);
     }
     case "moicano": {
       const lados = calota(f, { volume: 1, folga: 1.5, testa: T + 28 });
       const crista = `M${150 - 15} ${T + 28} L${150 - 13} ${T - 16} Q150 ${T - 32} ${150 + 13} ${T - 16} L${150 + 15} ${T + 28} Z`;
-      return contorno(lados, mistura(cor, pele, 0.55)) + contorno(crista, cor);
+      return contorno(lados, mistura(cor, pele, 0.55)) + cab(crista, cor);
     }
     case "coque": {
       const d = calota(f, { volume: 3, testa: T + 22 });
-      return contorno(d, cor) + recorte(d, `<path d="M${150 - w} ${T + 26} Q${150 - 0.4 * w} ${T + 2} 150 ${T - 6} M${150 + w} ${T + 26} Q${150 + 0.4 * w} ${T + 2} 150 ${T - 6}" stroke="${s}" stroke-width="2" fill="none"/>`);
+      return cab(d, cor) + recorte(d, `<path d="M${150 - w} ${T + 26} Q${150 - 0.4 * w} ${T + 2} 150 ${T - 6} M${150 + w} ${T + 26} Q${150 + 0.4 * w} ${T + 2} 150 ${T - 6}" stroke="${s}" stroke-width="2" fill="none"/>`);
     }
-    case "mullet": return contorno(cheia, cor) + recorte(cheia, fios(f, s) + reflexo);
+    case "mullet": return cab(cheia, cor) + recorte(cheia, mechas(f, cor) + reflexo);
     case "undercut": {
       // laterais raspadas e o topo comprido penteado para o lado
       const lados = calota(f, { volume: 1, folga: 1.5, testa: T + 28 });
       const topo = `M${150 - 0.78 * w} ${T + 22} C${150 - 0.9 * w} ${T - 6} ${150 - 0.4 * w} ${T - 22} ${150 + 0.15 * w} ${T - 20} C${150 + 0.6 * w} ${T - 18} ${150 + 0.95 * w} ${T - 4} ${150 + 0.92 * w} ${T + 16} C${150 + 0.7 * w} ${T + 6} ${150 + 0.2 * w} ${T + 10} ${150 - 0.2 * w} ${T + 26} C${150 - 0.45 * w} ${T + 18} ${150 - 0.62 * w} ${T + 18} ${150 - 0.78 * w} ${T + 22} Z`;
-      return contorno(lados, mistura(cor, pele, 0.55)) + contorno(topo, cor) + recorte(topo, `<path d="M${150 - 0.6 * w} ${T + 12} C${150 - 0.3 * w} ${T - 10} ${150 + 0.3 * w} ${T - 12} ${150 + 0.8 * w} ${T + 6} M${150 - 0.3 * w} ${T + 18} C${150} ${T} ${150 + 0.4 * w} ${T - 2} ${150 + 0.85 * w} ${T + 12}" stroke="${s}" stroke-width="2.2" fill="none"/>` + reflexo);
+      return contorno(lados, mistura(cor, pele, 0.55)) + cab(topo, cor) + recorte(topo, `<path d="M${150 - 0.6 * w} ${T + 12} C${150 - 0.3 * w} ${T - 10} ${150 + 0.3 * w} ${T - 12} ${150 + 0.8 * w} ${T + 6} M${150 - 0.3 * w} ${T + 18} C${150} ${T} ${150 + 0.4 * w} ${T - 2} ${150 + 0.85 * w} ${T + 12}" stroke="${s}" stroke-width="2.2" fill="none"/>` + reflexo);
     }
     case "flattop": {
       // degradê baixo e um bloco reto de crespo em cima
       const lados = calota(f, { volume: 1, folga: 1.5, testa: T + 26 });
       const L = 0.84 * w, topo = `M${150 - L} ${T + 26} L${150 - L - 1} ${T - 14} Q${150 - L + 1} ${T - 22} ${150 - L + 12} ${T - 22} L${150 + L - 12} ${T - 22} Q${150 + L - 1} ${T - 22} ${150 + L + 1} ${T - 14} L${150 + L} ${T + 26} Q${150 + 0.4 * w} ${T + 20} 150 ${T + 22} Q${150 - 0.4 * w} ${T + 20} ${150 - L} ${T + 26} Z`;
-      let cachos = "";
-      for (let k = 0; k < 40; k++) { const x = 150 - L + ((k * 41) % 89) / 89 * 2 * L, y = T - 18 + ((k * 29) % 47) / 47 * 40; cachos += `<path d="M${f1(x)} ${f1(y)} a2.6 2.6 0 1 1 3.4 3" stroke="${s}" stroke-width="1.5" fill="none"/>`; }
-      return contorno(lados, mistura(cor, pele, 0.5)) + contorno(topo, cor) + recorte(topo, cachos);
+      return contorno(lados, mistura(cor, pele, 0.5)) + cab(topo, cor) + recorte(topo, molas(150 - L, T - 22, 2 * L, 46, cor, 110, 2.6));
     }
     case "risco": {
       // social penteado com a risca do lado esquerdo
       const d = calota(f, { volume: 9, testa: T + 22 }), rx = 150 - 0.42 * w;
-      return contorno(d, cor) + recorte(d, `<path d="M${rx} ${T + 24} Q${rx - 1} ${T + 10} ${rx + 3} ${T + 2}" stroke="${mistura(cor, pele, 0.45)}" stroke-width="2.4" fill="none"/>` +
+      return cab(d, cor) + recorte(d, `<path d="M${rx} ${T + 24} Q${rx - 1} ${T + 10} ${rx + 3} ${T + 2}" stroke="${mistura(cor, pele, 0.45)}" stroke-width="2.4" fill="none"/>` +
         [0.1, 0.35, 0.6].map((k) => `<path d="M${rx + 8} ${T + 18 - k * 8} Q${150 + k * w * 0.5} ${T - 14} ${150 + (0.6 + k * 0.4) * w} ${T + 8 + k * 6}" stroke="${s}" stroke-width="2" fill="none"/>`).join("") +
         `<path d="M${rx - 6} ${T + 16} Q${rx - 14} ${T + 6} ${150 - 0.8 * w} ${T + 18}" stroke="${s}" stroke-width="2" fill="none"/>` + reflexo);
     }
     case "longo": {
       const mecha = `M${150 - w + 3} ${T + 58} C${150 - w + 2} ${T + 30} ${150 - w + 18} ${T + 14} ${150 - 14} ${T + 12} C${150 - w + 28} ${T + 26} ${150 - w + 18} ${T + 40} ${150 - w + 17} ${T + 62} Z`;
-      return contorno(cheia, cor) + recorte(cheia, reflexo) + contorno(mecha, cor);
+      return cab(cheia, cor) + recorte(cheia, reflexo) + cab(mecha, cor);
     }
   }
 }
@@ -418,12 +474,17 @@ function olho(x: number, espelho: boolean, f: Olho, cor: string, pele: string, s
     : f === "encapuzado"
     ? `<path d="M-13 -3.2 Q0 -11.5 13 -3" stroke="${sombraPele}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-12 -3.6 Q0 -11.5 12 -3.4" stroke="${TINTA}" stroke-width="1.1" fill="none" opacity="0.7"/>`
     : `<path d="M-9 -8.4 Q0 -12.5 9 -8.4" stroke="${TINTA}" stroke-width="1.1" fill="none" opacity="0.55"/>`;
+  const iris = novoId("ir"), claro = mistura(cor, "#FFFFFF", 0.35), escuro = mistura(cor, "#000000", 0.45);
   return `<g transform="translate(${x} 141)${espelho ? " scale(-1 1)" : ""}">
+    <defs><radialGradient id="${iris}" cx=".42" cy=".6" r=".6"><stop offset="0" stop-color="${claro}"/><stop offset=".6" stop-color="${cor}"/><stop offset="1" stop-color="${escuro}"/></radialGradient></defs>
     <clipPath id="${id}"><path d="${FORMA_OLHO[f]}"/></clipPath>
-    <path d="${FORMA_OLHO[f]}" fill="#E6DFD4"/>
-    <g clip-path="url(#${id})"><circle cx="0.8" cy="0.2" r="5.2" fill="${cor}"/><circle cx="0.8" cy="0.2" r="2.4" fill="#000"/><circle cx="2.2" cy="-1.4" r=".8" fill="#fff" opacity=".55"/>
-      <path d="${PALPEBRA[f]}" stroke="${pele}" stroke-width="2" fill="none" opacity="0.4"/></g>
-    <path d="${PALPEBRA[f]}" stroke="${TINTA}" stroke-width="${f === "semdobra" ? 2.4 : 1.8}" fill="none" stroke-linecap="round"/>
+    <path d="${FORMA_OLHO[f]}" fill="#EFE8DC"/>
+    <g clip-path="url(#${id})"><path d="M-14 -10 L14 -10 L14 -1 Q0 -5 -14 -1 Z" fill="${sombraPele}" opacity=".45"/>
+      <circle cx="0.8" cy="0.6" r="5.6" fill="url(#${iris})"/><circle cx="0.8" cy="0.6" r="5.6" fill="none" stroke="${escuro}" stroke-width=".9"/>
+      <circle cx="0.8" cy="0.6" r="2.5" fill="#0B0705"/><circle cx="-1" cy="-1.4" r="1.4" fill="#fff" opacity=".85"/><circle cx="2.8" cy="2.4" r=".6" fill="#fff" opacity=".5"/>
+      <path d="${PALPEBRA[f]}" stroke="${sombraPele}" stroke-width="3.2" fill="none" opacity="0.55"/></g>
+    <path d="${FORMA_OLHO[f]}" fill="none" stroke="${mistura(pele, "#2A0E08", 0.45)}" stroke-width=".7" opacity=".6"/>
+    <path d="${PALPEBRA[f]}" stroke="${TINTA}" stroke-width="${f === "semdobra" ? 2.8 : 2.3}" fill="none" stroke-linecap="round"/>
     ${vinco}</g>`;
 }
 
@@ -432,8 +493,9 @@ function sobrancelhas(f: Sobrancelha, esp: number, cor: string, pele: string): s
     reta: "M113 129 L141 125.5", arqueada: "M113 131 Q127 120 141 125.5", angulada: "M113 131 L132 122.5 L141 125.5",
     suave: "M113 129 Q127 124 141 126.5", corte: "M113 131 Q127 120 141 125.5",
   };
-  const larg = 1.6 * esp + 1.5;
-  const uma = (t: Sobrancelha) => `<path d="${d[t]}" stroke="${TINTA}" stroke-width="${larg + 0.5}" stroke-opacity=".6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="${d[t]}" stroke="${cor}" stroke-width="${larg}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  const larg = 1.25 * esp + 1.3;
+  const fio = mistura(cor, "#FFFFFF", luminancia(cor) < 0.25 ? 0.18 : 0.1), base = mistura(cor, pele, 0.25);
+  const uma = (t: Sobrancelha) => `<path d="${d[t]}" stroke="${base}" stroke-width="${larg + 1.2}" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".55"/><path d="${d[t]}" stroke="${cor}" stroke-width="${larg}" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="${d[t]}" stroke="${fio}" stroke-width="${f1(larg * 0.3)}" stroke-linecap="round" fill="none" opacity=".45" transform="translate(0 -0.8)"/>`;
   // corte: dois riscos raspados que atravessam a sobrancelha inteira. A máscara abre um vão de verdade: some o pelo e o
   // contorno, e a pele aparece no meio.
   if (f === "corte") {
@@ -446,7 +508,7 @@ function sobrancelhas(f: Sobrancelha, esp: number, cor: string, pele: string): s
 }
 
 function nariz(n: Nariz, luz: string): string {
-  const l = (d: string, w = 2.4) => `<path d="${d}" stroke="${TINTA}" stroke-width="${f1(w * 0.7)}" stroke-opacity=".55" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  const l = (d: string, w = 2.4) => { const ponte = +(d.match(/^M[\d.]+ ([\d.]+)/)?.[1] ?? 999) < 165; return `<path d="${d}" stroke="${TINTA}" stroke-width="${f1(w * (ponte ? 0.55 : 0.75))}" stroke-opacity="${ponte ? ".16" : ".6"}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`; };
   const narinas = (x1: number, x2: number, y: number) => `<g fill="${TINTA}" opacity="0.75"><ellipse cx="${x1}" cy="${y}" rx="2.3" ry="1.3"/><ellipse cx="${x2}" cy="${y}" rx="2.3" ry="1.3"/></g>`;
   const ponta = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2.2" fill="${luz}"/>`;
   switch (n) {
@@ -477,7 +539,7 @@ const GEO_BOCA: Record<Boca, GeoBoca> = {
 };
 function boca(b: Boca, pele: string): string {
   const labio = mistura(pele, "#7A2E2A", 0.35), labioLuz = mistura(pele, "#E8A090", 0.2);
-  const linha = (d: string) => `<path d="${d}" stroke="${TINTA}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+  const linha = (d: string) => `<path d="${d}" stroke="${mistura(pele, "#1E0806", 0.72)}" stroke-width="2.1" stroke-linecap="round" fill="none"/>`;
   switch (b) {
     case "aberta": {
       const forma = "M132 192 Q150 195 168 192 Q150 214 132 192 Z", id = novoId("bo");
@@ -496,7 +558,7 @@ function boca(b: Boca, pele: string): string {
     case "lado": return `<path d="M141 199 Q152 205 161 196 Q152 201 141 199 Z" fill="${labio}"/>` + linha("M136 197 Q153 199 166 190");
     case "cheia": return `<path d="M133 195 Q141 187 150 190 Q159 187 167 195 Q150 197 133 195 Z" fill="${mistura(labio, "#000", 0.15)}" stroke="${TINTA}" stroke-width="1.8" stroke-linejoin="round"/>
       <path d="M133 195 Q150 197 167 195 Q160 207 150 207 Q140 207 133 195 Z" fill="${labio}" stroke="${TINTA}" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="146" cy="201" rx="5" ry="1.6" fill="${labioLuz}"/>`;
-    default: return `<path d="M138 197 Q150 205 162 197 Q150 201 138 197 Z" fill="${labio}"/>` + linha("M134 194 Q150 201 166 194");
+    default: return `<path d="M136 195 Q143 190 150 192.5 Q157 190 164 195 Q150 198 136 195 Z" fill="${mistura(labio, "#000", 0.12)}" opacity=".8"/><path d="M138 197 Q150 206 162 197 Q150 201 138 197 Z" fill="${labio}"/><ellipse cx="147" cy="201" rx="4" ry="1.2" fill="${labioLuz}" opacity=".6"/>` + linha("M134 194.5 Q150 200 166 194.5");
   }
 }
 
@@ -518,7 +580,7 @@ function barba(b: Barba, f: Forma, rostoD: string, bocaId: Boca, nariz: Nariz, c
   const defs = `<defs><mask id="${mascara}" maskUnits="userSpaceOnUse" x="0" y="0" width="${LARG}" height="${ALT}"><rect width="${LARG}" height="${ALT}" fill="#fff"/><path d="${furo}" fill="#000"/>${
     b === "queixo" ? `<path d="${rostoD}" transform="translate(150 140) scale(0.84 0.86) translate(-150 -140)" fill="#000"/>` : ""}</mask>
     <clipPath id="${clip}"><path d="${rostoD}"/></clipPath>
-    <pattern id="${pts}" width="3.6" height="3.6" patternUnits="userSpaceOnUse"><circle cx="1.8" cy="1.8" r="0.8" fill="${TINTA}"/></pattern></defs>`;
+    <pattern id="${pts}" width="3.2" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(12)"><path d="M0.8 0.6 l0.5 2" stroke="${mistura(cor, "#000", 0.5)}" stroke-width=".7" stroke-linecap="round"/><path d="M2.4 1.8 l0.4 1.4" stroke="${mistura(cor, "#fff", 0.2)}" stroke-width=".5" stroke-linecap="round" opacity=".7"/></pattern></defs>`;
   const dentro = (c: string) => `<g clip-path="url(#${clip})" mask="url(#${mascara})">${c}</g>`;
   const fora = (c: string) => `<g mask="url(#${mascara})">${c}</g>`;
   const p = (d: string, fill: string) => `<path d="${d}" fill="${fill}"/>`;
@@ -593,7 +655,7 @@ function uniforme(c: Camisa, numero: string | undefined, pele: string, sombraPel
     <path d="${TRONCO_V}" fill="none" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/>
     <path d="${GOLA_V}" fill="${golaCor}" stroke="${TINTA}" stroke-width="${TRACO * 0.8}" stroke-linejoin="round"/>
     <path d="M118 224 L150 262 L182 224" fill="none" stroke="${friso}" stroke-width="1.8" stroke-linejoin="round"/>
-    ${numero ? `<text x="98" y="318" text-anchor="middle" ${attrFonte(fonteCamisa(c.fonte ?? `${c.cor1}${c.cor2}`), 32)} fill="${corNumero}" stroke="${TINTA}" stroke-width="1.4" paint-order="stroke">${numero}</text>` : ""}`;
+    ${numero ? `<text x="108" y="292" text-anchor="middle" ${attrFonte(fonteCamisa(c.fonte ?? `${c.cor1}${c.cor2}`), 32)} fill="${corNumero}" stroke="${TINTA}" stroke-width="1.4" paint-order="stroke">${numero}</text>` : ""}`;
 }
 
 function roupaSocial(tipo: RoupaSocial, corIdx: number, pele: string, sombraPele: string, hach: string): string {
@@ -799,14 +861,17 @@ export function svgFoto(o: OpcoesFoto): string {
   const luzPele = silhueta ? pele : mistura(pele, "#FFF3E0", 0.1);
   const cor = silhueta ? "#14211C" : CORES_CABELO[a.corCabelo];
   const corSobr = silhueta ? cor : (a.corCabelo >= 7 ? CORES_CABELO[2] : cor);
-  const hach = novoId("hc"), clipRosto = novoId("cr");
+  const hach = novoId("hc"), clipRosto = novoId("cr"), blurId = novoId("bz"), blurForteId = novoId("bf");
+  blurAtual = blurId;
   const defs = `<defs><pattern id="${hach}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><line x1="0" y1="0" x2="0" y2="6" stroke="${TINTA}" stroke-width="1" stroke-opacity="0"/></pattern>
-    <clipPath id="${clipRosto}"><path d="${rostoD}"/></clipPath></defs>`;
+    <clipPath id="${clipRosto}"><path d="${rostoD}"/></clipPath>
+    <filter id="${blurId}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <filter id="${blurForteId}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>`;
   const wO = largura(f, 146);
   const orelha = (lado: -1 | 1) => {
     const x = 150 + lado * (wO - 1);
     const d = `M${x} 128 C${x + lado * 13} 122 ${x + lado * 16} 142 ${x + lado * 11} 156 C${x + lado * 8} 166 ${x + lado * 2} 168 ${x - lado * 2} 163 Z`;
-    return `<path d="${d}" fill="${lado === 1 ? sombraPele : pele}" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/><path d="M${x + lado * 4} 136 C${x + lado * 10} 136 ${x + lado * 10} 150 ${x + lado * 5} 154" stroke="${TINTA}" stroke-width="1.4" fill="none"/>`;
+    return `<path d="${d}" fill="${lado === 1 ? mistura(pele, "#3A1606", 0.22) : pele}" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/><g filter="url(#${blurId})"><path d="M${x + lado * 3} 134 C${x + lado * 9} 136 ${x + lado * 9} 150 ${x + lado * 4} 156" stroke="${mistura(pele, "#3A1606", 0.4)}" stroke-width="4" fill="none"/></g><path d="M${x + lado * 4} 136 C${x + lado * 10} 136 ${x + lado * 10} 150 ${x + lado * 5} 154" stroke="${mistura(pele, "#1E0806", 0.55)}" stroke-width="1.2" fill="none"/>`;
   };
   const corpo = o.soCabeca
     ? `<path d="${PESCOCO}" fill="${pele}" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/><path d="M124 192 Q150 228 176 192 L178 222 Q150 240 122 222 Z" fill="${sombraPele}"/>`
@@ -842,7 +907,9 @@ export function svgFoto(o: OpcoesFoto): string {
   const [fa, fb] = (o.fundo ?? FUNDO_AVATAR[a.pele % FUNDO_AVATAR.length]).map((c, i) => (o.fundo ? mistura(c, "#0E1115", i ? 0.5 : 0.7) : c));
   const cenario = o.soCabeca || o.semFundo ? "" : o.cenario ? `<g transform="scale(1.5 1.6364)">${o.cenario}</g>` : silhueta ? `<rect width="${LARG}" height="${ALT}" fill="#13261F"/>` : `<rect width="${LARG}" height="${ALT}" fill="url(#${fundoId})"/><rect width="${LARG}" height="${ALT}" fill="#000" opacity=".18"/>`;
   const acabamento = silhueta ? "" : `<linearGradient id="${fundoId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fa}"/><stop offset="1" stop-color="${fb}"/></linearGradient><radialGradient id="${skinId}" cx=".42" cy=".38" r=".75"><stop offset="0" stop-color="${luzPele}"/><stop offset=".55" stop-color="${pele}"/><stop offset="1" stop-color="${sombraPele}"/></radialGradient>`;
-  return `<svg viewBox="0 0 ${LARG} ${ALT}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foto de perfil do jogador">
+  // retrato: enquadramento fechado no rosto e nos ombros (como cartão de jogador); a cabeça avulsa e os cenários da criação usam o quadro inteiro
+  const zoom = !o.soCabeca && !o.cenario;
+  return `<svg viewBox="${zoom ? "42 40 216 259" : `0 0 ${LARG} ${ALT}`}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foto de perfil do jogador">
   ${defs}${acabamento ? `<defs>${acabamento}</defs>` : ""}${cenario}
   <g${silhueta ? ' opacity="0.94"' : ""}>
   ${cabeloAtras(cabeloV, f, cor)}
@@ -853,10 +920,8 @@ export function svgFoto(o: OpcoesFoto): string {
   ${orelha(-1)}${orelha(1)}
   <path d="${rostoD}" fill="${silhueta ? pele : `url(#${skinId})`}"/>
   <g clip-path="url(#${clipRosto})">
-    <path d="${sombraRosto(f)}" fill="${sombraPele}"/>
-    <path d="${sombraRosto(f)}" fill="url(#${hach})" opacity="0.35"/>
-    ${silhueta ? "" : `<path d="M${150 - 0.7 * f.w100} ${f.T + 30} Q${150 - 0.5 * f.w100} ${f.T + 18} ${150 - 0.15 * f.w100} ${f.T + 18} Q${150 - 0.45 * f.w100} ${f.T + 26} ${150 - 0.55 * f.w100} ${f.T + 46} Z" fill="${luzPele}" opacity=".45"/>`}
-    <path d="M${150 - f.w176 + 2} 176 Q150 ${f.Q + 6} ${150 + f.w176 - 2} 176 L${150 + f.w176} ${f.Q + 10} L${150 - f.w176} ${f.Q + 10} Z" fill="${sombraPele}" opacity="0.25"/>
+    ${silhueta ? `<path d="${sombraRosto(f)}" fill="${sombraPele}"/>` : volumeRosto(f, pele, blurId, blurForteId)}
+    ${silhueta || ["careca", "raspado", "calvicie"].includes(a.cabelo) ? "" : `<g filter="url(#${blurId})"><path d="M${150 - f.w100} ${f.T + 28} Q150 ${f.T + 20} ${150 + f.w100} ${f.T + 28}" stroke="${mistura(pele, "#2A0E06", 0.4)}" stroke-width="9" fill="none" opacity=".55"/></g>`}
   </g>
   ${silhueta ? "" : barba(a.barba, f, rostoD, a.boca, a.nariz, cor, pele)}
   <path d="${rostoD}" fill="none" stroke="${TINTA}" stroke-width="${TRACO}" stroke-linejoin="round"/>

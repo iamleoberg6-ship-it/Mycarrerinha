@@ -474,7 +474,7 @@ function numeroAutomatico(pacote: PacoteDados, s: Save) {
 export const forma = (c: Carreira) => (c.formaUlt.length ? c.formaUlt.reduce((a, b) => a + b, 0) / c.formaUlt.length : 6.5);
 
 // ------------------------------------------------------------------ início
-export interface DadosCriacao { resultado: ResultadoCriacao; aparencia: unknown; clube: string | null; perfil?: string; decisao?: string | null; caminho?: Caminho; cidade?: string; parentes?: EscolhaFamilia }
+export interface DadosCriacao { /** dificuldade escolhida na criação */ dificuldade?: Dificuldade; resultado: ResultadoCriacao; aparencia: unknown; clube: string | null; perfil?: string; decisao?: string | null; caminho?: Caminho; cidade?: string; parentes?: EscolhaFamilia }
 export interface OfertaBase { clubeId: string; nome: string; apelido: string; cores: string[]; forca: number; estrutura: number; nomeEstrutura: string; moradia: string; fila: number; texto: string; cultura: Cultura; nomeCultura: string }
 
 /** Três clubes oferecem vaga na base. Promessa de clube grande recebe convites dos grandes; os outros, de clubes menores. */
@@ -588,6 +588,7 @@ export function novoJogo(pacote: PacoteDados, d: DadosCriacao, clubeId: string, 
   void CAMINHOS;
   if (perfil.evento) noticia(save, "vida", perfil.evento.titulo, dec ? dec.resultado : perfil.evento.texto);
   sincronizar(pacote, save);
+  if (d.dificuldade) save.dificuldade = d.dificuldade;
   return save;
 }
 const statsVazias = (): Stats => ({ jogos: 0, titular: 0, gols: 0, assist: 0, notas: [], base: 0, baseGols: 0 });
@@ -1226,7 +1227,7 @@ const nivelAdversario = (p: Partida) => (p.tipo === "base" ? p.fAdv - 2 : p.fAdv
 
 export function resolverDecisao(s: Save, p: Partida, d: Decisao, opcaoId: string): ResultadoDecisao {
   const op = SITUACAO[d.situacao].opcoes.find((o) => o.id === opcaoId)!;
-  const hab = habilidade(s.jogador.at, s.jogador.personalidade, s.jogador.tracos, op, extrasDe(s.jogador));
+  const hab = habilidade(s.jogador.at, s.jogador.personalidade, s.jogador.tracos, op, extrasDe(s.jogador)) - fatoresDe(s.dificuldade).lance;
   const rng = rngDe(s, "decisao", d.situacao, d.min, opcaoId);
   const nivel = sortearNivel(rng, hab, nivelAdversario(p), op);
   const r: ResultadoDecisao = { ...resolverEfeito(rng, op, nivel, { ...p.nomes, marco: String((p.ctx?.jogosPro ?? 0) + 1) }), min: d.min, nivel, situacao: d.situacao, opcao: opcaoId };
@@ -1237,7 +1238,7 @@ export function resolverDecisao(s: Save, p: Partida, d: Decisao, opcaoId: string
 /** Melhor opção pela nota esperada (só para a política automática; a tela não mostra nada disso). */
 export function melhorOpcao(s: Save, p: Partida, d: Decisao): string {
   const ops = SITUACAO[d.situacao].opcoes.filter((o) => d.opcoes.some((x) => x.id === o.id));
-  return ops.map((op) => ({ id: op.id, v: notaEsperada(habilidade(s.jogador.at, s.jogador.personalidade, s.jogador.tracos, op, extrasDe(s.jogador)), nivelAdversario(p), op) })).sort((a, b) => b.v - a.v)[0].id;
+  return ops.map((op) => ({ id: op.id, v: notaEsperada(habilidade(s.jogador.at, s.jogador.personalidade, s.jogador.tracos, op, extrasDe(s.jogador)) - fatoresDe(s.dificuldade).lance, nivelAdversario(p), op) })).sort((a, b) => b.v - a.v)[0].id;
 }
 
 // ------------------------------------------------------------------ fim da semana
