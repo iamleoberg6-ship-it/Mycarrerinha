@@ -606,6 +606,20 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="${cx}" y="${cy - 2.4}" ${F} font-size="8" fill="${TINTA}">SC</text>`
       + `<text x="${cx}" y="${cy + 8.4}" ${F} font-size="8" fill="#FFFFFF">07</text>`;
   }
+  // Mogúncia 05: bola branca com um M vermelho grandão acompanhando a curva da bola (como o do Malhorca) e, ao lado
+  // das pernas do M, um 0 e um 5 vermelhos estilizados, inclinados seguindo as pernas
+  if (chave === "DE-M05") {
+    const vm = c1 || "#C3141E", cx = 13, cy = 15, R = 12.2, rm = 6.6;
+    const P = (r: number, g: number): string => `${(cx + r * Math.cos(g * Math.PI / 180)).toFixed(2)} ${(cy - r * Math.sin(g * Math.PI / 180)).toFixed(2)}`;
+    const M = `M${P(rm, 232)} A${rm} ${rm} 0 0 1 ${P(rm, 118)} L${cx} ${(cy + 2.2).toFixed(2)} L${P(rm, 62)} A${rm} ${rm} 0 0 1 ${P(rm, -52)}`;
+    const F = `font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" font-style="italic" fill="${vm}" text-anchor="middle"`;
+    const pos = (g: number) => P(9.6, g).split(" ");
+    const [x0, y0] = pos(203), [x5, y5] = pos(-23);
+    return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/>`
+      + `<path d="${M}" fill="none" stroke="${vm}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>`
+      + `<text transform="translate(${x0} ${y0}) rotate(-28)" x="0" y="1.8" ${F} font-size="5.4">0</text>`
+      + `<text transform="translate(${x5} ${y5}) rotate(28)" x="0" y="1.8" ${F} font-size="5.4">5</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
