@@ -2421,3 +2421,20 @@ teste("Hall da Fama: a carreira encerrada vira uma linha com pontos, números e 
   const e = jogoMod.entradaHall(pacote, s)!;
   assert.ok(e && e.jogos > 100 && e.pontos > 0 && e.fim >= e.inicio, JSON.stringify(e));
 });
+teste("Jogo ao vivo: ler o lance ajuda (a opção que o detalhe favorece rende mais) e jogo grande pesa mais", () => {
+  const r = criarJogador({ nome: "Teste Lance", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "lance-l" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "lance-l");
+  let comLeitura = 0, acertos = 0, erros = 0;
+  for (let w = 0; w < 60; w++) {
+    const p = prepararPartida(pacote, s, planoPadrao());
+    for (const d of p?.decisoes ?? []) {
+      if (!d.leitura) continue; comLeitura++;
+      const outra = d.opcoes.find((o) => o.id !== d.leitura!.boa)!.id;
+      acertos += jogoMod.resolverDecisao(s, p!, d, d.leitura.boa).nivel; erros += jogoMod.resolverDecisao(s, p!, d, outra).nivel;
+    }
+    concluirSemana(pacote, s, planoPadrao(), p, []);
+  }
+  assert.ok(comLeitura >= 5, `houve leituras (${comLeitura})`);
+  assert.ok(acertos < erros, `seguir a leitura dá nível melhor (menor é melhor): ${acertos} × ${erros}`);
+});

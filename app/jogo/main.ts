@@ -3116,7 +3116,7 @@ function mostrarDecisao(d: Decisao) {
   const el = document.createElement("div"); el.className = "decisao atual"; el.id = `dec${i}`;
   const pos = SITUACAO[d.situacao]?.momento === "pos";
   const diag = diagramaLance(d);
-  el.innerHTML = `<p class="rotulo" style="color:var(--ouro)">${pos ? "Depois do jogo" : `${d.min}' · Sua decisão`}</p><h2>${esc(d.titulo)}</h2>${diag}<p class="sub" style="font-size:15px;color:var(--giz)">${esc(d.texto)}</p>
+  el.innerHTML = `<p class="rotulo" style="color:var(--ouro)">${pos ? "Depois do jogo" : `${d.min}' · Sua decisão`}</p><h2>${esc(d.titulo)}</h2>${diag}<p class="sub" style="font-size:15px;color:var(--giz)">${esc(d.texto)}</p>${d.leitura ? `<p class="leitura">🧐 ${esc(d.leitura.texto)}</p>` : ""}${d.grande ? `<p class="lance-grande">Jogo grande: esta decisão pesa mais</p>` : ""}
     <div class="ops">${d.opcoes.map((o, k) => `<button data-decidir="${i}" data-op="${o.id}">${diag ? `<i class="num-op n${k % 4}">${k + 1}</i>` : ""}<span>${esc(o.rotulo)}</span><small>›</small></button>`).join("")}</div>`;
   // na hora de decidir, o campinho ao vivo sai de cena e o placar encolhe: o diagrama do lance é que mostra o campo
   $("telaJogo").classList.add("decidindo");

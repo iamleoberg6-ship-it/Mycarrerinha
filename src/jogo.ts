@@ -988,7 +988,31 @@ export function previaPlano(s: Save, p: Plano) {
 
 // ------------------------------------------------------------------ partida
 export interface Opcao { id: string; rotulo: string }
-export interface Decisao { min: number; titulo: string; texto: string; opcoes: Opcao[]; situacao: string }
+export interface Decisao { min: number; titulo: string; texto: string; opcoes: Opcao[]; situacao: string;
+  /** a leitura do lance: um detalhe do jogo que favorece uma das opções (quem presta atenção acerta mais) */
+  leitura?: { texto: string; boa: string };
+  /** jogo grande (clássico ou decisivo): acertar e errar pesam mais */
+  grande?: boolean }
+/** O detalhe do lance que torna uma opção melhor, pelo atributo principal que ela testa. */
+const LEITURAS: Record<string, string[]> = {
+  FIN: ["O goleiro está adiantado.", "O goleiro deles deu rebote em todas as bolas hoje.", "A zaga recua e deixa espaço para o chute."],
+  DRI: ["O zagueiro está pendurado com cartão amarelo: ele não vai dar o bote.", "O marcador está com o peso no pé errado."],
+  PAS: ["Um companheiro está livre, entrando pelas costas da zaga.", "O meio deles está aberto: tem linha de passe."],
+  VIS: ["Um companheiro está livre, entrando pelas costas da zaga.", "Do outro lado, o lateral deles subiu e deixou o buraco."],
+  VEL: ["A defesa deles está alta: tem espaço nas costas.", "O zagueiro do seu lado é lento."],
+  ACE: ["A defesa deles está alta: tem espaço nas costas."], CRU: ["Tem gente chegando no segundo pau."],
+  CAB: ["O zagueiro que te marca é baixo."], SAL: ["O zagueiro que te marca é baixo."], FOR: ["O marcador é franzino e já se machucou hoje."],
+  MAR: ["O atacante deles só sabe ir para o pé bom."], DES: ["O atacante deles só sabe ir para o pé bom."], POS: ["Eles sempre jogam pelo mesmo lado."],
+  CALMA: ["O estádio inteiro está te provocando.", "O adversário quer que você perca a cabeça."],
+};
+function lerLance(rng: RNG, d: Decisao): Decisao["leitura"] {
+  const sit = SITUACAO[d.situacao];
+  if (!sit || d.opcoes.length < 2 || !rng.chance(0.75)) return undefined;
+  const ops = sit.opcoes.filter((o) => d.opcoes.some((x) => x.id === o.id));
+  const op = rng.pick(ops), principal = Object.entries(op.teste).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0];
+  const textos = principal ? LEITURAS[principal] : undefined;
+  return textos ? { texto: rng.pick(textos), boa: op.id } : undefined;
+}
 export interface Lance { min: number; lado: "casa" | "fora"; meu?: "gol" | "assist"; texto: string;
   /** gols do seu time: quem fez e quem passou (nome curto e posição); passe "" = sem assistência; contra = gol contra do adversário */
   autor?: string; posAutor?: string; passe?: string; posPasse?: string; contra?: boolean }
@@ -1145,7 +1169,9 @@ export function prepararPartida(pacote: PacoteDados, s: Save, plano: Plano, copa
     const ctxMin = { ...ctx, min, saldo };
     const sit = ctx.estreia && !decisoes.length ? SITUACAO.estreia : escolherSituacao(rngL, ctxMin, usadas, c.memoria);
     usadas.push(sit.id);
-    decisoes.push({ min, ...montarDecisao(rngL, sit, ctxMin, nomes) });
+    const dec: Decisao = { min, ...montarDecisao(rngL, sit, ctxMin, nomes), ...(ctx.classico || ctx.decisiva ? { grande: true } : {}) };
+    const leitura = lerLance(rngL, dec); if (leitura) dec.leitura = leitura;
+    decisoes.push(dec);
   }
   lances.sort((x, y) => x.min - y.min);
   const recentes = c.frasesVistas ?? [], modelosNarr: string[] = [];
@@ -1227,10 +1253,14 @@ const nivelAdversario = (p: Partida) => (p.tipo === "base" ? p.fAdv - 2 : p.fAdv
 
 export function resolverDecisao(s: Save, p: Partida, d: Decisao, opcaoId: string): ResultadoDecisao {
   const op = SITUACAO[d.situacao].opcoes.find((o) => o.id === opcaoId)!;
-  const hab = habilidade(s.jogador.at, s.jogador.personalidade, s.jogador.tracos, op, extrasDe(s.jogador)) - fatoresDe(s.dificuldade).lance;
+  // ler o lance vale: a opção que o detalhe favorece fica mais fácil; ignorar o detalhe custa um pouco
+  const leu = d.leitura ? (d.leitura.boa === opcaoId ? 9 : -3) : 0;
+  const hab = habilidade(s.jogador.at, s.jogador.personalidade, s.jogador.tracos, op, extrasDe(s.jogador)) - fatoresDe(s.dificuldade).lance + leu;
   const rng = rngDe(s, "decisao", d.situacao, d.min, opcaoId);
   const nivel = sortearNivel(rng, hab, nivelAdversario(p), op);
   const r: ResultadoDecisao = { ...resolverEfeito(rng, op, nivel, { ...p.nomes, marco: String((p.ctx?.jogosPro ?? 0) + 1) }), min: d.min, nivel, situacao: d.situacao, opcao: opcaoId };
+  // jogo grande: o que se faz nele pesa mais (nota, fama, torcida e moral)
+  if (d.grande) { r.nota = Math.round(r.nota * 1.4 * 10) / 10; const x = r as unknown as Record<string, unknown>; for (const k of ["fama", "moral", "torcida"]) if (typeof x[k] === "number") x[k] = Math.round((x[k] as number) * 1.4 * 10) / 10; }
   // lesão de verdade (duas semanas ou mais) no meio do jogo: não dá para continuar em campo
   if ((r.lesao ?? 0) >= 2 && !r.sai && SITUACAO[d.situacao]?.momento !== "pos") r.sai = true;
   return r;
