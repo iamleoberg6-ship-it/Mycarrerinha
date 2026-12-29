@@ -536,6 +536,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="6.2" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.8" letter-spacing=".4" fill="#FFFFFF">${(nome ?? "Cálhari").toUpperCase()}</text>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Modéna FC: um passarinho amarelo de perfil, em pé, de asas fechadas, com contorno azul, e o nome embaixo
+  if (chave === "I2-MOD") {
+    const am = "#FFD200", az = "#1B4E9B";
+    const passaro = `<g stroke="${az}" stroke-width=".7" stroke-linejoin="round" stroke-linecap="round">`
+      + `<path d="M10.4 18.6 L8.4 21.4 L7.2 21 L9.2 18" fill="${am}"/>`
+      + `<path d="M9.4 13 Q9.2 9.4 11.8 8 Q14.6 6.8 16.4 8.8 Q17.2 9.8 17 11 Q18.6 13.2 18 16 Q17.2 19.2 13.8 19.6 Q11 19.8 10 18 Q9.2 16 9.6 14 Z" fill="${am}"/>`
+      + `<path d="M17 9.6 L19.4 10.2 L17.2 11.2 Z" fill="#F28C1E"/>`
+      + `<path d="M11.2 13.6 Q13.6 12.6 16 14.6 Q15.6 17.4 13 18 Q11.4 17.4 11.2 13.6 Z" fill="#F2C200"/>`
+      + `<path d="M13 19.6 L12.6 22.4 M15.2 19.4 L15.4 22.4 M11.8 22.4 H13.4 M14.6 22.4 H16.2" fill="none" stroke-width=".55"/></g>`
+      + `<circle cx="15.4" cy="9.8" r=".55" fill="${az}"/>`;
+    return `${passaro}<text x="13" y="26.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.6" textLength="16" lengthAdjust="spacingAndGlyphs" fill="${am}" stroke="${az}" stroke-width=".5" paint-order="stroke">${(nome ?? "Modéna FC").toUpperCase()}</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
