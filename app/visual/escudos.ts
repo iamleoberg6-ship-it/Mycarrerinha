@@ -365,6 +365,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<g transform="rotate(-32 13 16.6)"><rect x="-4" y="14.4" width="34" height="4.4" fill="#FFFFFF" stroke="${ouro}" stroke-width=".4"/><text x="13" y="17.85" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.2" textLength="16.4" lengthAdjust="spacingAndGlyphs" fill="${gr}">${(nome ?? "Levantino").toUpperCase()}</text></g></g>`
       + `<path d="${E}" fill="none" stroke="${ouro}" stroke-width="${borda}" stroke-linejoin="round"/><path d="M1.4 14 V1.4 H24.6 V14" fill="none" stroke="#0A0A0A" stroke-width="${borda}" stroke-linejoin="round"/>`;
   }
+  // Andorra Pirenaica: bola azul, dourada, vermelha e azul por dentro, com três "A" finos, grandes e bem abertos, um dentro da perna do outro
+  if (chave === "ES-AND") {
+    const az = c1 || "#0037A5", ouro = c2r || "#FEDF00", cx = 13, cy = 15;
+    const A = (ax: number, ay: number, w: number, h: number) => `<path d="M${ax - w / 2} ${ay + h} L${ax} ${ay} L${ax + w / 2} ${ay + h} M${ax - w * 0.2} ${ay + h * 0.6} H${ax + w * 0.2}" fill="none" stroke="#FFFFFF" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<defs><clipPath id="escAND"><circle cx="${cx}" cy="${cy}" r="7.9"/></clipPath></defs><circle cx="${cx}" cy="${cy}" r="12.4" fill="${az}" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><circle cx="${cx}" cy="${cy}" r="10.7" fill="${ouro}"/><circle cx="${cx}" cy="${cy}" r="9.3" fill="#D7172F"/><circle cx="${cx}" cy="${cy}" r="7.9" fill="${az}"/>`
+      + `<g clip-path="url(#escAND)">${A(10.2, 8.2, 11.6, 13.4)}${A(13, 10.4, 10.6, 11.2)}${A(15.8, 12.6, 9.4, 9)}</g>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
