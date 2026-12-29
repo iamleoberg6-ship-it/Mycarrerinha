@@ -659,6 +659,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `${corpo}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${vm}" stroke="${ct}" stroke-width="${borda * 0.7}"/>`
       + `<g transform="translate(13 21.4) scale(.78) translate(-13 -19.9)">${castelo}</g>${cabeca}${patas}`;
   }
+  // Volfsburgo: bola branca com um W verde; as duas pontas de fora do W terminam no topo de uma torre de castelo (ameias)
+  if (chave === "G2-WOB") {
+    const vd = "#65B32E", cx = 13, cy = 15;
+    const W = `<path d="M7.4 9.8 L9.9 20.2 L13 12.8 L16.1 20.2 L18.6 9.8" fill="none" stroke="${vd}" stroke-width="2.6" stroke-linejoin="miter" stroke-miterlimit="3.2"/>`;
+    const torre = (x: number) => `<path d="M${x - 2.1} 10.4 V8 H${x - 2.1} V6.6 H${x - 1.3} V7.6 H${x - .4} V6.6 H${x + .4} V7.6 H${x + 1.3} V6.6 H${x + 2.1} V10.4 Z" fill="${vd}"/>`;
+    return `<circle cx="${cx}" cy="${cy}" r="12.2" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><g transform="translate(0 1.5)">${W}${torre(7.4)}${torre(18.6)}</g>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
