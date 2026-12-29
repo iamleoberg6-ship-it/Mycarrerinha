@@ -524,6 +524,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="M6.4 10.8 H19.6" stroke="${c1 || "#FFE200"}" stroke-width=".45"/><path d="M6.4 11.7 H19.6" stroke="${c2r || "#E30613"}" stroke-width=".45"/>`
       + `<g transform="translate(13 25) scale(.92) translate(-13 -23.6)">${arvore}</g><path d="${E}" fill="none" stroke="${ouro}" stroke-width=".6" stroke-linejoin="round"/>`;
   }
+  // Cálhari: escudo metade vermelha e metade azul, com gradiente na divisão; dentro, um escudo branco com uma cruz fininha
+  // (de traços quase curvos, sem tocar as bordas) e uma carinha feliz azul-marinho em cada quadrante; o nome em cima
+  if (chave === "IT-CAG") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", I = "M5 7.6 H21 V15.4 Q21 22 13 25.6 Q5 22 5 15.4 Z", nv = "#0B1F4D";
+    const cara = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="1.55" fill="none" stroke="${nv}" stroke-width=".35"/><circle cx="${x - .5}" cy="${y - .35}" r=".2" fill="${nv}"/><circle cx="${x + .5}" cy="${y - .35}" r=".2" fill="${nv}"/><path d="M${x - .75} ${y + .3} Q${x} ${y + 1} ${x + .75} ${y + .3}" fill="none" stroke="${nv}" stroke-width=".3" stroke-linecap="round"/>`;
+    return `<defs><linearGradient id="gCAG" x1="0" x2="1"><stop offset="0" stop-color="${c1 || "#A6192E"}"/><stop offset=".42" stop-color="${c1 || "#A6192E"}"/><stop offset=".58" stop-color="#0B2A6B"/><stop offset="1" stop-color="#0B2A6B"/></linearGradient></defs>`
+      + `<path d="${E}" fill="url(#gCAG)"/><path d="${I}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".35"/>`
+      + `<path d="M13 9.4 Q12.7 15.6 13 23.4 M6.8 14.4 Q13 14.1 19.2 14.4" fill="none" stroke="${nv}" stroke-width=".45" stroke-linecap="round"/>`
+      + `${cara(9.2, 11.3)}${cara(16.8, 11.3)}${cara(9.6, 17.6)}${cara(16.4, 17.6)}`
+      + `<text x="13" y="6.2" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.8" letter-spacing=".4" fill="#FFFFFF">${(nome ?? "Cálhari").toUpperCase()}</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
