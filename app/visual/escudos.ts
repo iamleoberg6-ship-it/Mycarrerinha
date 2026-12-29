@@ -571,6 +571,21 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="14.6" ${F} font-size="7">S</text>`
       + `<text x="11.1" y="20" ${F} font-size="4.8">0</text><text x="14.9" y="20" ${F} font-size="4.8">4</text>`;
   }
+  // Augsburgo: escudo dividido no meio, vermelho de um lado e branco do outro, com um vaso dourado e uma planta verde saindo
+  if (chave === "DE-AUG") {
+    const E = FORMAS[8], vm = c1 || "#BA3733", ouro = "#D9A82E", vd = "#2E8B3A";
+    const planta = `<g fill="${vd}" stroke="#1E5E27" stroke-width=".3" stroke-linejoin="round">`
+      + `<path d="M13 15.2 Q12.6 11 13 6.6 Q13.5 11 13 15.2 Z"/>`
+      + `<path d="M12.9 13.6 Q9.8 12.6 8.6 9.2 Q11.6 10 12.9 13.6 Z"/><path d="M13.1 13.6 Q16.2 12.6 17.4 9.2 Q14.4 10 13.1 13.6 Z"/>`
+      + `<path d="M12.9 11 Q10.6 9.6 10.4 7 Q12.4 8.4 12.9 11 Z"/><path d="M13.1 11 Q15.4 9.6 15.6 7 Q13.6 8.4 13.1 11 Z"/></g>`;
+    const vaso = `<g fill="${ouro}" stroke="#8A6512" stroke-width=".4" stroke-linejoin="round">`
+      + `<path d="M9.6 15.2 H16.4 V16.4 H9.6 Z"/>`
+      + `<path d="M10.4 16.4 H15.6 Q17.4 19.4 15.4 22.4 H10.6 Q8.6 19.4 10.4 16.4 Z"/>`
+      + `<path d="M11.2 22.4 H14.8 L15.4 23.8 H10.6 Z"/></g>`
+      + `<path d="M10.2 19.2 H15.8" stroke="#8A6512" stroke-width=".35"/>`;
+    return `<defs><clipPath id="escAUG"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escAUG)"><rect x="0" y="0" width="13" height="30" fill="${vm}"/></g>`
+      + `${planta}${vaso}<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
