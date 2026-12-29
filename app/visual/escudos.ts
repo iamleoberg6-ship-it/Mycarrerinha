@@ -296,6 +296,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="7.4" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="5.4" letter-spacing=".4" fill="${verde}">${(nome ?? "Elxe").toUpperCase()}</text>${casa}`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Malhorca: bola vermelha com um M amarelo fino que acompanha a curva da bola, e uma coroa amarela encaixada na curvatura de cima
+  if (chave === "ES-MLL") {
+    const vm = c1 || "#E20613", am = "#F2C200", cx = 13, cy = 17.4, R = 10, rm = 7;
+    const P = (r: number, g: number): string => `${(cx + r * Math.cos(g * Math.PI / 180)).toFixed(2)} ${(cy - r * Math.sin(g * Math.PI / 180)).toFixed(2)}`;
+    const M = `M${P(rm, 235)} A${rm} ${rm} 0 0 1 ${P(rm, 118)} L${cx} ${(cy + 2.4).toFixed(2)} L${P(rm, 62)} A${rm} ${rm} 0 0 1 ${P(rm, -55)}`;
+    const R1 = R + 0.3, R2 = R + 2.1;
+    const base = `M${P(R1, 134)} A${R1} ${R1} 0 0 1 ${P(R1, 46)} L${P(R2, 46)} A${R2} ${R2} 0 0 0 ${P(R2, 134)} Z`;
+    const pontas = [128, 109, 90, 71, 52].map((g, i) => { const h = i % 2 ? 2.2 : 3.2, b = R2 - 0.2, t = R2 + h, d = 6; return `M${P(b, g - d)} L${P(t, g)} L${P(b, g + d)} Z`; }).join(" ");
+    const perolas = [128, 109, 90, 71, 52].map((g, i) => `<circle cx="${P(R2 + (i % 2 ? 2.2 : 3.2) + .3, g).split(" ")[0]}" cy="${P(R2 + (i % 2 ? 2.2 : 3.2) + .3, g).split(" ")[1]}" r=".55" fill="${am}" stroke="#6B4E12" stroke-width=".25"/>`).join("");
+    return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${vm}" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><path d="${M}" fill="none" stroke="${am}" stroke-width=".95" stroke-linejoin="round" stroke-linecap="round"/>`
+      + `<g fill="${am}" stroke="#6B4E12" stroke-width=".3" stroke-linejoin="round"><path d="${pontas}"/><path d="${base}"/></g>${perolas}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
