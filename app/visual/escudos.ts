@@ -436,6 +436,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<ellipse cx="13" cy="15" rx="9.8" ry="6.4" fill="none" stroke="#FFFFFF" stroke-width=".35"/>`
       + `<text x="13" y="18.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="10" textLength="17.6" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF">LOC</text>`;
   }
+  // Palermô FC: escudo dividido na diagonal, rosa e preto, com uma águia dourada voando no meio
+  if (chave === "I2-PAL") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
+    return `<defs><clipPath id="escPLM"><path d="${E}"/></clipPath></defs><g clip-path="url(#escPLM)"><rect width="26" height="30" fill="#F4A6C6"/><path d="M26 0 V30 H0 Z" fill="#0A0A0A"/></g>`
+      + `<g transform="translate(13 14.6) scale(.96) translate(-13 -7.4)">${aguiaAberta("#E2B53A", "#5A3E0E")}</g>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
