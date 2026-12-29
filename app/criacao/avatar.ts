@@ -1,6 +1,7 @@
 // Avatar do jogador no estilo de arte do jogo (mistura de quadrinho e figurinha), montado por partes.
 // Todo corte de cabelo, barba e orelha é calculado a partir do contorno do rosto escolhido.
 import { fonteCamisa, attrFonte } from "../visual/fontes-camisa";
+import { rostoReal } from "../visual/rostos-reais";
 export type Rosto = "oval" | "redondo" | "quadrado" | "longo" | "coracao" | "largo" | "diamante" | "triangulo" | "retangular";
 export type Cabelo =
   | "careca" | "raspado" | "curto" | "degrade" | "topete" | "franja" | "ondulado" | "cacheado"
@@ -36,6 +37,8 @@ export interface Aparencia {
   /** boné e blusão de patrocinador (só fora de campo): cores e o símbolo da marca (SVG num quadro 40×40) */
   bonePatro?: { cor: string; aba: string; logo: string } | null;
   blusaoPatro?: { cor: string; detalhe: string; logo: string } | null;
+  /** rosto realista da galeria (foto inteira, com cabelo e barba); sem ele, o rosto é desenhado */
+  rostoReal?: string;
   /** marcas da idade: rugas na testa, pés de galinha e o bigode chinês (o técnico) */
   rugas?: boolean;
 }
@@ -853,6 +856,12 @@ export interface OpcoesFoto {
 const FUNDO_AVATAR: [string, string][] = [["#1E242C", "#3A4552"], ["#22252B", "#41464F"], ["#1C2420", "#38463F"], ["#26201E", "#4A403B"]];
 export function svgFoto(o: OpcoesFoto): string {
   const a = { ...APARENCIA_PADRAO, ...(o.aparencia ?? {}) };
+  // rosto realista: a foto inteira (a cabeça avulsa do corpo desenhado continua desenhada, com a mesma pele e o mesmo cabelo)
+  const real = o.aparencia && !o.soCabeca && !o.tecnico ? rostoReal(a.rostoReal) : undefined;
+  if (real) {
+    const id = novoId("rr");
+    return `<svg viewBox="0 0 360 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foto de perfil do jogador"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs><image href="${real.img}" x="0" y="0" width="360" height="450" preserveAspectRatio="xMidYMid slice"/><rect width="360" height="450" fill="url(#${id})"/>${o.numero ? `<text x="318" y="430" text-anchor="end" ${attrFonte(fonteCamisa(o.camisa?.fonte ?? ""), 40)} fill="#FFFFFF" fill-opacity=".85" stroke="#000" stroke-opacity=".4" stroke-width="1.2" paint-order="stroke">${o.numero}</text>` : ""}</svg>`;
+  }
   const silhueta = !o.aparencia;
   const f = FORMAS[a.rosto];
   const rostoD = contornoRosto(f);

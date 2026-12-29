@@ -2375,3 +2375,12 @@ teste("Dificuldade: Realista rende menos gols que Lenda com o mesmo jogador; car
   assert.ok(real < lenda, `realista ${real} < lenda ${lenda}`);
   assert.deepEqual(fatoresDe(undefined), fatoresDe("lenda"), "sem o campo é o jogo como era");
 });
+teste("Rostos realistas: ids únicos, pele e cor de cabelo válidas, e o retrato usa a foto", async () => {
+  const { ROSTOS_REAIS } = await import("../app/visual/rostos-reais.js");
+  const { svgFoto, APARENCIA_PADRAO, PELES, CORES_CABELO } = await import("../app/criacao/avatar.js");
+  assert.equal(new Set(ROSTOS_REAIS.map((r) => r.id)).size, ROSTOS_REAIS.length);
+  for (const r of ROSTOS_REAIS) { assert.ok(PELES[r.pele] && CORES_CABELO[r.corCabelo], r.id); assert.ok(r.img.startsWith("data:image/webp;base64,")); }
+  const ap = { ...APARENCIA_PADRAO, rostoReal: ROSTOS_REAIS[0].id };
+  assert.ok(svgFoto({ aparencia: ap }).includes("<image"), "retrato com a foto");
+  assert.ok(!svgFoto({ aparencia: ap, soCabeca: true }).includes("<image"), "a cabeça do corpo desenhado continua desenhada");
+});

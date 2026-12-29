@@ -1,3 +1,4 @@
+import { ROSTOS_REAIS } from "../visual/rostos-reais";
 import { DIFICULDADES, type Dificuldade } from "../../src/dificuldade";
 declare const __CARREIRA__: boolean;
 // Tela de criação do jogador em história guiada. Usa o DNA do motor (src/dna.ts).
@@ -87,14 +88,14 @@ interface Estado {
   passo: number; nome: string; apelido: string; pais: PaisId | null; familia: FamiliaId | null; clube: string | null;
   formacao: FormacaoId | null; alturaCm: number; pe: Pe; posicao: Posicao | null; aparencia: Aparencia;
   aparenciaFeita: boolean; tentativa: number; resultado: ResultadoCriacao | null; aberto: boolean;
-  aba: "rosto" | "olhos" | "nariz" | "cabelo" | "roupa"; traje: "jogo" | "social";
+  aba: "real" | "rosto" | "olhos" | "nariz" | "cabelo" | "roupa"; traje: "jogo" | "social"; filtroTom?: string; filtroCabelo?: string;
   perfil: PerfilCraque | null; decisao: string | null;
   pai: EscolhaPai; irmaos: EscolhaIrmaos;
 }
 const estado: Estado = {
   passo: 0, nome: "Gabriel Souza", apelido: "Gabi", pais: null, familia: null, clube: null, formacao: null, alturaCm: 178,
   pe: "direito", posicao: null, aparencia: { ...APARENCIA_PADRAO }, aparenciaFeita: false, tentativa: 0, resultado: null, aberto: false,
-  aba: "rosto", traje: "jogo", perfil: null, decisao: null, pai: "sortear", irmaos: "sortear",
+  aba: "real", traje: "jogo", perfil: null, decisao: null, pai: "sortear", irmaos: "sortear",
 };
 
 let timerNotif = 0;
@@ -209,7 +210,7 @@ function telaPasso(): string {
         </div>
         <div class="controles">
           <div class="abas" role="tablist" aria-label="Partes da aparência">
-            ${([["rosto", "Rosto"], ["olhos", "Olhos"], ["nariz", "Nariz e boca"], ["cabelo", "Cabelo"], ["roupa", "Roupa"]] as const).map(([id, nome]) =>
+            ${([["real", "Rosto realista"], ["rosto", "Desenhar"], ["olhos", "Olhos"], ["nariz", "Nariz e boca"], ["cabelo", "Cabelo"], ["roupa", "Roupa"]] as const).map(([id, nome]) =>
               `<button type="button" role="tab" data-grupo="aba" data-id="${id}" class="aba${estado.aba === id ? " ativa" : ""}" aria-selected="${estado.aba === id}">${nome}</button>`).join("")}
           </div>
           ${painelAparencia()}
@@ -223,6 +224,18 @@ function telaPasso(): string {
 function painelAparencia(): string {
   const a = estado.aparencia;
   switch (estado.aba) {
+    case "real": {
+      const tom = estado.filtroTom ?? "todos", cab = estado.filtroCabelo ?? "todos";
+      const TONS: Record<string, (p: number) => boolean> = { todos: () => true, claro: (p) => p <= 2, medio: (p) => p >= 3 && p <= 5, escuro: (p) => p >= 6 };
+      const CABS: Record<string, (c: string) => boolean> = { todos: () => true, curto: (c) => ["raspado", "degrade", "curto", "risco", "moicano", "espetado", "baguncado"].includes(c), cacheado: (c) => ["cacheado", "crespo", "blackpower"].includes(c), longo: (c) => ["longo", "ondulado", "coque"].includes(c), tranca: (c) => ["trancas", "dreads"].includes(c) };
+      const lista = ROSTOS_REAIS.filter((r) => TONS[tom](r.pele) && CABS[cab](r.cabelo));
+      const chips = (grupo: string, atual: string, ops: [string, string][]) => `<div class="pilulas">${ops.map(([k, n]) => `<button type="button" class="pilula${atual === k ? " ativa" : ""}" data-grupo="${grupo}" data-id="${k}" aria-pressed="${atual === k}">${n}</button>`).join("")}</div>`;
+      return `<p class="sub" style="margin:0 0 8px">Rostos realistas: cabelo e barba já vêm encaixados. Toque num rosto para escolher. Para montar o seu peça por peça, use a aba Desenhar.</p>
+        <span class="rotulo">Tom de pele</span>${chips("filtroTom", tom, [["todos", "Todos"], ["claro", "Claro"], ["medio", "Médio"], ["escuro", "Escuro"]])}
+        <span class="rotulo">Cabelo</span>${chips("filtroCabelo", cab, [["todos", "Todos"], ["curto", "Curto"], ["cacheado", "Cacheado e crespo"], ["longo", "Comprido"], ["tranca", "Trança"]])}
+        <div class="galeria-rostos">${lista.map((r) => `<button type="button" class="rosto-real${a.rostoReal === r.id ? " ativo" : ""}" data-grupo="rostoReal" data-id="${r.id}" aria-pressed="${a.rostoReal === r.id}" aria-label="Rosto ${r.id}"><img src="${r.img}" alt="" loading="lazy"></button>`).join("") || `<p class="sub">Nenhum rosto com esses filtros ainda.</p>`}</div>
+        <p class="sub" style="margin-top:8px">${ROSTOS_REAIS.length} rostos por enquanto. A galeria cresce a cada atualização do jogo.</p>`;
+    }
     case "rosto":
       return grupoTexto("rosto", "Formato do rosto", ROSTOS, a.rosto) + grupoCores("pele", "Tom de pele", PELES, a.pele) +
         `<span class="rotulo">Detalhes</span><div class="pilulas">${([["sardas", "Sardas"], ["pinta", "Pinta"], ["brinco", "Brinco"], ["brinco2", "Brinco nas duas"]] as const).map(([k, n]) =>
@@ -468,6 +481,12 @@ function escolher(grupo: string, id: string) {
   else if (grupo === "posicao") estado.posicao = id as Posicao;
   else if (grupo === "aba") { estado.aba = id as Estado["aba"]; if (id === "roupa") estado.traje = "social"; }
   else if (grupo === "traje") estado.traje = id as Estado["traje"];
+  else if (grupo === "filtroTom") estado.filtroTom = id;
+  else if (grupo === "filtroCabelo") estado.filtroCabelo = id;
+  else if (grupo === "rostoReal") {
+    const r = ROSTOS_REAIS.find((x) => x.id === id);
+    if (r) estado.aparencia = { ...estado.aparencia, rostoReal: r.id, pele: r.pele, cabelo: r.cabelo, corCabelo: r.corCabelo, barba: r.barba };
+  }
   else if (grupo === "liga") { const k = id as "sardas" | "pinta" | "brinco" | "brinco2" | "corrente"; estado.aparencia[k] = !estado.aparencia[k]; }
   else if (grupo === "decisao") {
     estado.decisao = id;
@@ -478,6 +497,8 @@ function escolher(grupo: string, id: string) {
     const chave = grupo.slice(3) as keyof Aparencia;
     const numerico = chave === "pele" || chave === "corCabelo" || chave === "olhos" || chave === "corSocial" || chave === "corAcessorio";
     (estado.aparencia as unknown as Record<string, unknown>)[chave] = numerico ? Number(id) : id;
+    // mexeu numa peça do rosto desenhado: sai o rosto realista (a roupa não conta)
+    if (!["roupaSocial", "corSocial"].includes(chave)) estado.aparencia.rostoReal = undefined;
   }
   render();
 }
