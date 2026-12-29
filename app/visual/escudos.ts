@@ -139,6 +139,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="M8.6 22.4 Q10.6 21.4 12.2 22.4 H13.6 Q15.4 21.4 17.4 22.4"/></g>`;
     return `<path d="${E}" fill="${c1 || "#DD0000"}" stroke="#FFFFFF" stroke-width="${borda * 0.9}" stroke-linejoin="round"/><path d="${E}" fill="none" stroke="${TINTA}" stroke-width=".35" transform="translate(13 14.6) scale(1.07) translate(-13 -14.6)"/>${arvore}`;
   }
+  // Palácio de Cristal: escudo meio azul, meio vermelho, com uma águia branca segurando uma bola vermelha nas garras
+  if (chave === "EN-CRY") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", az = c1 || "#1B458F", vm = c2r || "#C4122E";
+    return `<defs><clipPath id="escCRY"><path d="${E}"/></clipPath></defs><path d="${E}" fill="${az}"/><g clip-path="url(#escCRY)"><rect x="13" y="0" width="13" height="30" fill="${vm}"/></g>`
+      + `<g transform="translate(13 13.6) scale(.96) translate(-13 -7.4)">${aguiaAberta("#FFFFFF", "#0A0A0A")}<circle cx="13" cy="12.6" r="1.8" fill="${vm}" stroke="#FFFFFF" stroke-width=".45"/><path d="M13 11.9 L13.7 12.4 L13.4 13.2 H12.6 L12.3 12.4 Z" fill="#FFFFFF"/><path d="M10.6 11.2 Q11.2 11.8 11.4 12.4 M15.4 11.2 Q14.8 11.8 14.6 12.4" fill="none" stroke="#0A0A0A" stroke-width=".55" stroke-linecap="round"/></g>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
