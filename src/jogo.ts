@@ -68,7 +68,7 @@ import { gradeDeNumeros, numeroLivre, numeroParaChegada, limparNumeros, type Cam
 import { semanaDoCaminho, fimDeTemporadaDoCaminho, decidirCaminhoAutomatico, caminhoDe, faseAmadora, IDADE_INICIAL, FASE_INICIAL, CAMINHOS, type Caminho, type Fase, type EstadoCaminho } from "./caminhos.js";
 import { elencoDe, nomesDaPartida, narrarGol, narrarPartida, tracosDoElenco, nomeCurto, type LinhaNarracao } from "./narracao.js";
 import { escalacaoDoJogo, type GolDoTime } from "./estatisticas-completas.js";
-import { plantelDoClube } from "./perfil-clube.js";
+import { plantelDoClube, recordesHistoricosDoClube } from "./perfil-clube.js";
 import { registrarJogoReal, carregarJogosReais, type JogoReal, type JogosReais } from "./mundo.js";
 import { estatisticaBase, type EstatBase } from "./estatisticas-partida.js";
 import { ligacoesDoElenco } from "./relacoes-npc.js";
@@ -3043,6 +3043,24 @@ export function comparativoSelecao(pacote: PacoteDados, s: Save): Record<"gols" 
   };
   return { gols: linhas("gols"), assist: linhas("assist"), jogos: linhas("jogos") };
 }
+/** Gols de liga de quem jogou no mundo simulado viram gols em todos os jogos oficiais do clube (liga, copas, continental). */
+const FATOR_TODOS_OS_JOGOS = 1.22;
+/** A lista única de maiores artilheiros do clube, a mesma no seu perfil e no perfil do clube: as lendas de antes de 2026,
+ *  quem passou pelo clube no mundo simulado e você. Tudo em jogos oficiais pelo clube (liga, copas, continental; seleção não). */
+export function artilheirosDoClube(pacote: PacoteDados, s: Save | undefined, clubeId: string, comVoce = true): Lenda[] {
+  const info = infoClube(pacote, clubeId);
+  if (!info) return [];
+  const c = s?.carreira, feitas = c ? Math.max(0, Math.min(nRodadas(c), c.semana - SEMANAS_PRE)) : 999;
+  const por = new Map<string, number>();
+  for (const l of recordesDoClube(clubeId, info.forca, info.pais ?? "BRA").gols) por.set(l.nome, Math.max(por.get(l.nome) ?? 0, l.valor));
+  for (const x of recordesHistoricosDoClube(pacote, clubeId, [], feitas).golsDoMundo) {
+    const v = Math.round(x.valor * FATOR_TODOS_OS_JOGOS);
+    if (v > 0) por.set(x.nome, Math.max(por.get(x.nome) ?? 0, v));
+  }
+  const l: Lenda[] = [...por].map(([nome, valor]) => ({ nome, valor }));
+  if (s && comVoce) { const n = numerosNoClube(s, clubeId).gols; if (n > 0) { const ap = s.jogador.apelido; for (let i = l.length - 1; i >= 0; i--) if (l[i].nome === ap) l.splice(i, 1); l.push({ nome: ap, valor: n, eu: true }); } }
+  return l.sort((a, b) => b.valor - a.valor || Number(!!a.eu) - Number(!!b.eu));
+}
 export function recordesDoJogador(pacote: PacoteDados, s: Save): ListaRecorde[] {
   const c = s.carreira, j = s.jogador, out: ListaRecorde[] = [];
   const clubes = [...new Set([...c.historico.filter((h) => !h.fase && h.clubeId && h.jogos).map((h) => h.clubeId!), ...(c.fase || c.formacao || c.encerrada ? [] : [c.clubeId])])];
@@ -3050,8 +3068,9 @@ export function recordesDoJogador(pacote: PacoteDados, s: Save): ListaRecorde[] 
     const info = infoClube(pacote, id);
     if (!info) continue;
     const rec = recordesDoClube(id, info.forca, info.pais ?? "BRA"), n = numerosNoClube(s, id);
+    const artilheiros = artilheirosDoClube(pacote, s, id, false).filter((x) => x.nome !== j.apelido).slice(0, 5);
     for (const [tipo, titulo, unidade] of [["gols", "Maiores artilheiros", "gols"], ["jogos", "Mais jogos", "jogos"]] as const) {
-      const { lista, pos } = comJogador(rec[tipo], j.apelido, n[tipo]);
+      const { lista, pos } = comJogador(tipo === "gols" ? artilheiros : rec[tipo], j.apelido, n[tipo]);
       out.push({ chave: `clube-${tipo}-${id}`, titulo: `${titulo} do ${info.nome}`, unidade, lista, pos, valor: n[tipo], clubeId: id });
     }
   }

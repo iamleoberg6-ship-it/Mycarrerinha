@@ -110,7 +110,7 @@ export function timeDeTodosOsTempos(pacote: PacoteDados, clubeId: string, usuari
 
 /** Recordes do clube na história: maiores artilheiros e assistentes, o melhor de uma temporada e goleiros que mais seguraram o zero. */
 export interface RecordeNome { nome: string; valor: number; ano?: number; eu?: boolean }
-export interface RecordesDoClube { golsTemp: RecordeNome[]; assistTemp: RecordeNome[]; artilheiros: RecordeNome[]; assistentes: RecordeNome[]; semGol: RecordeNome[] }
+export interface RecordesDoClube { golsTemp: RecordeNome[]; assistTemp: RecordeNome[]; artilheiros: RecordeNome[]; assistentes: RecordeNome[]; semGol: RecordeNome[]; /** gols de liga de todos que passaram pelo clube desde o começo do jogo (sem corte) */ golsDoMundo: RecordeNome[] }
 const cacheRecordes = new Map<string, { temp: RecordeNome[]; assistTemp: RecordeNome[]; gols: Map<string, number>; assist: Map<string, number>; sg: Map<string, number> }>();
 const topo = (m: Map<string, number>) => [...m].map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor).slice(0, 5);
 /** Temporada do jogador do usuário no clube (o mundo simulado não guarda ele): ano é o índice da temporada. */
@@ -152,6 +152,7 @@ export function recordesHistoricosDoClube(pacote: PacoteDados, clubeId: string, 
     golsTemp: marcaEu([...temp].sort((a, b) => b.valor - a.valor).slice(0, 5)),
     assistTemp: marcaEu([...assistTemp].sort((a, b) => b.valor - a.valor).slice(0, 5)),
     artilheiros: marcaEu(topo(gols)), assistentes: marcaEu(topo(assist)), semGol: topo(base.sg),
+    golsDoMundo: [...base.gols].map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor),
   };
 }
 

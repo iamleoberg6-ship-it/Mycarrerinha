@@ -2467,3 +2467,17 @@ teste("Tabela zerada no meio da temporada (defeito antigo): ao abrir, as rodadas
   assert.ok(c.tabela.every((t) => Math.abs(t.j - feitas) <= 1));
   assert.equal(jogoMod.repararTabela(pacote, s), 0, "não refaz duas vezes");
 });
+teste("Artilheiros do clube: a lista do perfil do jogador e a do perfil do clube são a mesma (lendas + mundo + você, todos os jogos pelo clube)", () => {
+  const r = criarJogador({ nome: "Teste Art", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "art-t" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "art-t");
+  for (let w = 0; w < SEMANAS_TEMPORADA * 12 && (s.carreira.formacao || s.carreira.fase || jogoMod.numerosNoClube(s, s.carreira.clubeId).gols < 15); w++) semanaAutomatica(pacote, s);
+  const c = s.carreira;
+  const doClube = jogoMod.artilheirosDoClube(pacote, s, c.clubeId), eu = doClube.find((x) => x.eu)!;
+  assert.equal(eu.valor, jogoMod.numerosNoClube(s, c.clubeId).gols, "você entra com os gols de todas as competições pelo clube");
+  const rec = jogoMod.recordesDoJogador(pacote, s).find((x) => x.chave === `clube-gols-${c.clubeId}`)!;
+  const acima = doClube.filter((x) => !x.eu && x.valor > eu.valor).length;
+  if (rec.pos) assert.equal(rec.pos, acima + 1, "a posição no perfil bate com a lista do clube");
+  else assert.ok(acima >= 5);
+  for (const l of rec.lista.filter((x) => !x.eu)) assert.ok(doClube.some((x) => x.nome === l.nome && x.valor === l.valor), l.nome);
+});

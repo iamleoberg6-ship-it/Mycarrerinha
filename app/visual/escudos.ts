@@ -111,6 +111,16 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="${coroa}" fill="#FFFFFF"/><circle cx="6.6" cy="10.4" r=".9" fill="#FFFFFF"/><circle cx="13" cy="8.1" r=".9" fill="#FFFFFF"/><circle cx="19.4" cy="10.4" r=".9" fill="#FFFFFF"/>`
       + `<circle cx="13" cy="15" r="12.4" fill="none" stroke="#3A3A3A" stroke-width="${borda * 0.5}"/>`;
   }
+  // Roma: escudo grená com filete dourado e uma loba dourada de corpo inteiro, de lado
+  if (chave === "IT-ROM") {
+    const gr = c1 || "#8E1F2F", ou = c2r || "#F0BC42", tr = "#5A1018";
+    const loba = "M4.1 13.1 L5.8 12 Q6.5 11.3 7.1 11 L7.3 8.5 L8.5 10.3 L9.5 8.8 L9.9 11 Q10.6 11.6 11.4 11.3 Q13 12 15 11.8 Q17.6 11.5 19.4 11.6 Q20.4 11.7 21 12.3 "
+      + "Q22.8 13.2 23.3 15.6 Q23.5 17.4 22.6 18.6 Q22.4 16.8 21.6 15.2 L21.7 16.4 L22.5 19.5 L23.3 20.6 L21.7 20.6 L20.6 17.6 L20.1 20.6 L18.7 20.6 L19.1 19.6 L18.9 16.5 "
+      + "Q16 16.9 12.6 16.5 L12.3 19.6 L12.9 20.6 L11.3 20.6 L11 17.4 L10.4 20.6 L9 20.6 L9.6 19.6 L9.3 15.8 Q8.6 15.6 8.3 14.9 L8 15.4 Q7.7 14.6 7.3 14.2 Q6.4 14.1 5.5 13.9 Q4.5 13.7 4.1 13.1 Z";
+    return `<path d="M2 2.4 H24 V16 Q24 25.2 13 29.2 Q2 25.2 2 16 Z" fill="${gr}"/><path d="M3.6 4 H22.4 V16 Q22.4 23.8 13 27.4 Q3.6 23.8 3.6 16 Z" fill="none" stroke="${ou}" stroke-width=".7"/>`
+      + `<g transform="translate(1.6 2.2) scale(.86)"><path d="${loba}" fill="${ou}" stroke="${tr}" stroke-width=".3" stroke-linejoin="round"/><path d="M9.9 11 Q10 12.6 9.3 13.8" fill="none" stroke="${tr}" stroke-width=".25"/><circle cx="7.3" cy="12" r=".33" fill="${tr}"/></g>`
+      + `<path d="M2 2.4 H24 V16 Q24 25.2 13 29.2 Q2 25.2 2 16 Z" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`;
+  }
   // Grêmio Gaúcho: redondo, azul-celeste com a faixa preta no meio e o filete branco por dentro
   if (chave === "GRE") {
     return `<defs><clipPath id="escGRE"><circle cx="13" cy="15" r="12.4"/></clipPath></defs><circle cx="13" cy="15" r="12.4" fill="#0D80BF"/>`
