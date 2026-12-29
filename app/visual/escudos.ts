@@ -638,6 +638,27 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text transform="translate(13 16.9) rotate(-26.9)" x="0" y="1.35" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="4" textLength="15" lengthAdjust="spacingAndGlyphs" fill="#0A0A0A">MACACA</text>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
   }
+  // Colônia Bode: uma bola vermelha com a silhueta de um castelo preto dentro e, em cima, um bode todo branco de pé,
+  // de perfil, com as duas patas da frente apoiadas na bola
+  if (chave === "DE-KOE") {
+    const vm = "#ED1C24", cx = 13, cy = 21, r = 8, br = "#FFFFFF", ct = TINTA;
+    const g = `fill="${br}" stroke="${ct}" stroke-width=".45" stroke-linejoin="round" stroke-linecap="round"`;
+    // corpo erguido, atrás da bola
+    const corpo = `<ellipse cx="15.6" cy="11.2" rx="5" ry="3" transform="rotate(28 15.6 11.2)" ${g}/>`;
+    // cabeça olhando para a esquerda, com chifres curvos para trás, orelha, barbicha e olho
+    const cabeca = `<path d="M13.4 8.2 Q12 5.6 10.6 4.2 Q9.2 3.8 8.2 4.4 Q6.8 5.4 5.9 6.7 Q5.6 7.5 6.4 7.7 Q7.4 7.8 8.6 7.7 Q10.4 8.2 11.4 10 Z" ${g}/>`
+      + `<path d="M10.1 4.4 Q10.9 1.3 14 1.5 Q15.7 1.7 15.9 3.6 Q14.7 2.6 13.2 2.9 Q11.8 3.3 11.4 4.7 Z" ${g}/>`
+      + `<path d="M11 5.2 Q13.2 4.9 13.8 6 Q12.4 6.4 11.2 6 Z" ${g}/>`
+      + `<path d="M6.8 7.7 L6.5 9.6 L7.9 7.8 Z" ${g}/>`
+      + `<circle cx="8.7" cy="5.4" r=".35" fill="${ct}"/>`;
+    // as duas patas da frente, apoiadas em cima da bola (desenhadas por cima dela)
+    const patas = `<path d="M12.4 9.2 L9.6 11.4 L9.1 13.5 L10.1 13.6 L10.5 12 L13.2 10.4 Z" ${g}/>`
+      + `<path d="M13.8 10 L12 11.9 L11.8 13.2 L12.8 13.2 L13 12.3 L14.6 11 Z" ${g}/>`
+      + `<path d="M9.1 13.5 L10.1 13.6 L10 14.1 L9 14 Z M11.8 13.2 L12.8 13.2 L12.75 13.7 L11.75 13.7 Z" fill="${ct}"/>`;
+    const castelo = `<path d="M7.6 25 V19 H8.8 V17.6 H9.9 V19 H10.8 V16 H11.6 V14.8 H12.4 V16 H13.6 V14.8 H14.4 V16 H15.2 V19 H16.1 V17.6 H17.2 V19 H18.4 V25 H14.2 V22.6 Q13 21 11.8 22.6 V25 Z" fill="${ct}"/>`;
+    return `${corpo}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${vm}" stroke="${ct}" stroke-width="${borda * 0.7}"/>`
+      + `<g transform="translate(13 21.4) scale(.78) translate(-13 -19.9)">${castelo}</g>${cabeca}${patas}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
