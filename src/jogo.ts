@@ -5,6 +5,7 @@ import { participantesTorneio, participantesCopa } from "./selecoes-copas.js";
 export { participantesTorneio, participantesCopa };
 import { figurinhaDeHattrick, figurinhaDeDespedida } from "./clube-vivo.js";
 import { TACA_DO_TORNEIO } from "./trofeus.js";
+import { fatoresDe, type Dificuldade } from "./dificuldade.js";
 import { RNG, clamp } from "./rng.js";
 import { ATRIBUTOS, ovr as calcOvr, evoluirSemana, type Atributo, type Atributos, type Grupo, type Intensidade, type Participacao, type Posicao } from "./atributos.js";
 import { simularPlacar, desempenhoJogador, sortearLesao, pontuacaoTitular, VAGAS_433 } from "./partida.js";
@@ -300,7 +301,7 @@ export interface Carreira {
   bonusEvolucao: number; patrocinioMensal: number; mesesPatrocinio: number; pressao: number; vidaNoturna: number; exposicao: number;
   temporada: number; semana: number; ordem: string[]; tabela: LinhaTabela[]; stats: Stats; historico: ResumoTemporada[];
 }
-export interface Save { versao: 1; semente: string; jogador: Jogador; carreira: Carreira; casa: EstadoCasa; noticias: Noticia[]; /** conquistas desbloqueadas que ainda não foram vistas na aba Semana */ conquistasNovas?: { nome: string; legenda: string }[]; /** moeda da carreira (BRL, EUR, USD, GBP, CNY); sem ela, real */ moeda?: string }
+export interface Save { versao: 1; semente: string; /** dificuldade escolhida na criação (sem o campo: "lenda", o jogo como era) */ dificuldade?: Dificuldade; jogador: Jogador; carreira: Carreira; casa: EstadoCasa; noticias: Noticia[]; /** conquistas desbloqueadas que ainda não foram vistas na aba Semana */ conquistasNovas?: { nome: string; legenda: string }[]; /** moeda da carreira (BRL, EUR, USD, GBP, CNY); sem ela, real */ moeda?: string }
 
 export const ANO_INICIAL = 2026;
 export const SEMANAS_PRE = 2, RODADAS = 38, SEMANAS_TEMPORADA = SEMANAS_PRE + RODADAS;
@@ -407,7 +408,7 @@ function mudancaDeDivisao(pacote: PacoteDados, s: Save) {
     const tabelaOk = (c.tabela ?? []).length === ids.size && [...ids].every((i) => (c.tabela ?? []).some((t) => t.clube === i));
     const difere = c.ordem.length !== ids.size || !c.ordem.every((x) => ids.has(idClube(x))) || !tabelaOk;
     // no meio da temporada a tabela do save vale: o mundo se ajusta a ela (não zera os jogos já feitos)
-    const jogou = (c.tabela ?? []).some((t) => t.j > 0) && (c.tabela ?? []).length === c.ordem.length && c.tabela.every((t) => c.ordem.includes(t.clube));
+    const jogou = c.semana > 0 && (c.tabela ?? []).some((t) => t.j > 0) && (c.tabela ?? []).length === c.ordem.length && c.tabela.every((t) => c.ordem.includes(t.clube));
     if (difere && !(jogou && alinharLigaAoSave(pacote, atual.id, c.ordem.map(idClube)))) { c.ordem = la.clubes.map((x) => x.id); c.tabela = novaTabela(la); }
   }
   if (!nova || !w.clube[id] || !w.liga[nova] || infoLiga(nova).amador || nova === atual.id) return;
@@ -1084,12 +1085,12 @@ export function prepararPartida(pacote: PacoteDados, s: Save, plano: Plano, copa
   const saida = esc === "titular" && prev.cansaco > 75 ? rng.int(60, 75) : 90;
   const minutos = Math.max(0, Math.min(90, saida) - entrada);
   if (minutos > 0 && (esc === "titular" || base)) {
-    const bonus = (ovrEf - (base && !amador ? meuF + 4 : meuClube.forca)) / 11;
+    const bonus = (ovrEf - (base && !amador ? meuF + 4 : meuClube.forca)) / 11 * fatoresDe(s.dificuldade).puxaTime;
     if (jogo.souCasa) fCasa += bonus; else fFora += bonus;
   }
   const [gc, gf] = simularPlacar(rng, fCasa, fFora);
   const golsMeu = jogo.souCasa ? gc : gf, golsAdv = jogo.souCasa ? gf : gc;
-  const d = minutos > 0 ? desempenhoJogador(rng, { posicao: j.posicao, ovrEfetivo: ovrEf, fin: j.at.FIN, passeOuCruz: Math.max(j.at.PAS, j.at.CRU), minutos, golsTime: golsMeu, golsSofridos: golsAdv, fAdv: advF }) : { gols: 0, assistencias: 0, nota: 0 };
+  const d = minutos > 0 ? desempenhoJogador(rng, { posicao: j.posicao, ovrEfetivo: ovrEf, fin: j.at.FIN, passeOuCruz: Math.max(j.at.PAS, j.at.CRU), minutos, golsTime: golsMeu, golsSofridos: golsAdv, fAdv: advF, fatorGol: fatoresDe(s.dificuldade).gol, fatorAssist: fatoresDe(s.dificuldade).assist, expoente: fatoresDe(s.dificuldade).expoente }) : { gols: 0, assistencias: 0, nota: 0 };
   // lances: minutos dos gols; os do jogador caem dentro do tempo em campo
   const lado = (meu: boolean): "casa" | "fora" => (meu === jogo.souCasa ? "casa" : "fora");
   const lances: Lance[] = [];
@@ -1476,7 +1477,7 @@ function aplicarPartida(pacote: PacoteDados, s: Save, partida: Partida, decisoes
   const grande = (mundo(pacote).clube[c.clubeId] ?? clubeDe(l, c.clubeId)).forca >= 75 ? 1.5 : 1, vitrine = copa && !ehEstadual(copa.id) ? 1.5 : 1;
   c.fama = clamp(c.fama + (1 - c.fama / 110) * (pro ? pesoJogo * vitrine * grande * (0.5 * gols + (nota >= 8 ? 0.3 : 0)) : 0.1 * gols + (nota >= 8 ? 0.1 : 0)), 0, 100);
   c.cansaco = clamp(c.cansaco + (30 * minutos) / 90, 0, 100);
-  const l2 = sortearLesao(rng, c.cansaco, intensidadeAlta, j.idade, 1 - (1 - casa.lesao / 100) * (pro ? 1 : 0.6) * riscoLesaoFamilia(c.familia) * riscoLesaoSaude(saudeDe(c)));
+  const l2 = sortearLesao(rng, c.cansaco, intensidadeAlta, j.idade, 1 - fatoresDe(s.dificuldade).lesao * (1 - casa.lesao / 100) * (pro ? 1 : 0.6) * riscoLesaoFamilia(c.familia) * riscoLesaoSaude(saudeDe(c)));
   if (l2) { c.lesao = Math.max(c.lesao, l2.semanas); eventos.push(`Lesão ${l2.tipo === "leve" ? "leve" : l2.tipo === "media" ? "muscular" : "grave"}${copa ? " no jogo da copa" : ""}: ${l2.semanas} ${l2.semanas > 1 ? "semanas" : "semana"} fora.`); noticia(s, "lesao", "Lesão", `${j.apelido} se machucou e fica ${l2.semanas} ${l2.semanas > 1 ? "semanas" : "semana"} fora.`); }
   const res = (partida.souCasa ? gc - gf : gf - gc) > 0 ? "vitória" : gc === gf ? "empate" : "derrota";
   if (pro) c.ultimoJogo = { s: semanaAbsJogo(c), resultado: res === "vitória" ? "vitoria" : res, gols, nota, adv: infoClube(pacote, adversario)?.nome ?? "" };
@@ -1645,6 +1646,7 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
   // 4. evolução e recuperação
   if (c.lesao > 0 && participacao !== "titular" && participacao !== "entrou") { participacao = "ferias"; }
   const evoluido = evoluirSemana(j.at, j.pot, { curva: curvaDoJogador(j, s.semente), idade: j.idade, foco: plano.foco, intensidade: plano.intensidade, participacao, moral: c.moral, personalTrainer: !!saudeDe(c).equipe.preparador, fatorDeclinio: fatorDeclinio(saudeDe(c)), profissionalismo: j.personalidade.profissionalismo, fClube: fatorDoClube(pacote, s) });
+  { const fe = fatoresDe(s.dificuldade).evolucao; if (fe !== 1) for (const k of Object.keys(evoluido) as Atributo[]) { const d0 = evoluido[k] - j.at[k]; if (d0 > 0) evoluido[k] = j.at[k] + d0 * fe; } }
   const vida = efeitosVida(padraoDe(c));
   // família e namoro: a semana deles mexe na moral, no treino e na recuperação
   const fam = familiaDe(pacote, s), cidadeAgora = infoClube(pacote, c.clubeId).cidade;

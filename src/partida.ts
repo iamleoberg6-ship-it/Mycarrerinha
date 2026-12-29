@@ -49,6 +49,8 @@ export interface DesempenhoInput {
   golsTime: number;
   golsSofridos: number;
   fAdv: number;
+  /** dificuldade: multiplicadores de gol e passe e o peso dos atributos (o padrão é o jogo como era) */
+  fatorGol?: number; fatorAssist?: number; expoente?: number;
 }
 
 export interface Desempenho {
@@ -60,8 +62,9 @@ export interface Desempenho {
 export function desempenhoJogador(rng: RNG, d: DesempenhoInput): Desempenho {
   let gols = 0, assistencias = 0;
   const frac = d.minutos / 90;
-  const pGol = clamp(SHARE_GOL[d.posicao] * (d.fin / 70) ** 1.5 * frac, 0, 0.9);
-  const pAss = clamp(SHARE_ASSIST[d.posicao] * (d.passeOuCruz / 70) ** 1.5 * frac, 0, 0.9);
+  const ex = d.expoente ?? 1.5;
+  const pGol = clamp(SHARE_GOL[d.posicao] * (d.fin / 70) ** ex * frac * (d.fatorGol ?? 1), 0, 0.9);
+  const pAss = clamp(SHARE_ASSIST[d.posicao] * (d.passeOuCruz / 70) ** ex * frac * (d.fatorAssist ?? 1), 0, 0.9);
   for (let g = 0; g < d.golsTime; g++) {
     if (rng.chance(pGol)) gols++;
     else if (rng.chance(pAss / (1 - pGol))) assistencias++;
