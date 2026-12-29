@@ -270,6 +270,14 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<g transform="rotate(45 ${cx} ${cy})"><g>${xadrez}</g><rect x="${x0}" y="${y0}" width="${L}" height="${L}" fill="none" stroke="${TINTA}" stroke-width=".4"/></g>`
       + `<rect x="${xq}" y="${yq}" width="${Lq}" height="${Lq}" fill="#FFFFFF"/><g clip-path="url(#escGIRq)">${ondas}</g><rect x="${xq}" y="${yq}" width="${Lq}" height="${Lq}" fill="none" stroke="${TINTA}" stroke-width=".35"/>`;
   }
+  // Real Sociedade: uma bola de capotão na frente de uma bandeira tremulando, com listras horizontais nas cores do clube
+  if (chave === "ES-RSO") {
+    const az = c1 || "#0067B1", cx = 13.6, cy = 18.2, r = 6.2;
+    const bola = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#B5743A" stroke="${TINTA}" stroke-width=".55"/>`
+      + `<path d="M${cx - r} ${cy} Q${cx} ${cy - r * 0.55} ${cx + r} ${cy} M${cx - r} ${cy} Q${cx} ${cy + r * 0.55} ${cx + r} ${cy} M${cx} ${cy - r} Q${cx - r * 0.5} ${cy} ${cx} ${cy + r} M${cx} ${cy - r} Q${cx + r * 0.5} ${cy} ${cx} ${cy + r}" fill="none" stroke="#5A3418" stroke-width=".45"/>`
+      + `<path d="M${cx - r * 0.25} ${cy - r * 0.62} h${r * 0.5} M${cx - r * 0.25} ${cy - r * 0.42} h${r * 0.5}" stroke="#F3E3C8" stroke-width=".4"/><circle cx="${cx - r * 0.35}" cy="${cy - r * 0.4}" r="${r * 0.18}" fill="#ffffff55"/>`;
+    return `${bandeiraFlamula([az, "#FFFFFF", az, "#FFFFFF", az], 4.6, 23.6, 3.4, 15.4)}${bola}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
