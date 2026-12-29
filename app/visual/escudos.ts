@@ -513,6 +513,17 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<rect x="${cx - q / 2}" y="${cy - q / 2}" width="${q}" height="${q}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".4"/>`
       + `<path d="M${cx - 3.2} ${cy + 3.2} L${cx} ${cy - 3} L${cx + 3.2} ${cy + 3.2}" fill="none" stroke="#0A0A0A" stroke-width="1.5" stroke-linejoin="miter"/>`;
   }
+  // Lece: escudo azul com contorno dourado fininho, o nome em cima grifado por duas linhas finas (amarela e vermelha)
+  // e, embaixo, a silhueta delicada de uma árvore dourada
+  if (chave === "IT-LEC") {
+    const E = "M1.6 1.6 H24.4 V14 Q24.4 23.6 13 28.4 Q1.6 23.6 1.6 14 Z", ouro = "#E2B53A";
+    const arvore = `<g fill="none" stroke="${ouro}" stroke-linecap="round" stroke-linejoin="round"><path d="M13 25 V17.4 M13 19.6 Q11.4 18.4 10.2 16.4 M13 18.8 Q14.8 17.6 15.8 15.6 M13 17.4 Q12.6 15.6 12 14.4 M13 17.4 Q13.6 15.8 14.2 14.4 M11.2 17.4 Q10 17.2 9 16.6 M14.8 17 Q15.8 16.8 16.8 16.4" stroke-width=".5"/><path d="M10.6 25 Q13 24.2 15.4 25" stroke-width=".45"/></g>`
+      + `<g fill="${ouro}">${[[10, 15.8, 1.5], [9, 16.6, 1.1], [12, 14, 1.4], [14.2, 14, 1.4], [15.8, 15.4, 1.5], [16.9, 16.3, 1.1], [13, 13.2, 1.3], [11, 14.8, 1.1], [15, 14.6, 1.1]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`;
+    return `<path d="${E}" fill="${c2r === "#E30613" ? "#1B4E9B" : "#1B4E9B"}"/>`
+      + `<text x="13" y="9.4" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="6" letter-spacing=".5" fill="#FFFFFF">${(nome ?? "Lece").toUpperCase()}</text>`
+      + `<path d="M6.4 10.8 H19.6" stroke="${c1 || "#FFE200"}" stroke-width=".45"/><path d="M6.4 11.7 H19.6" stroke="${c2r || "#E30613"}" stroke-width=".45"/>`
+      + `<g transform="translate(13 25) scale(.92) translate(-13 -23.6)">${arvore}</g><path d="${E}" fill="none" stroke="${ouro}" stroke-width=".6" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
