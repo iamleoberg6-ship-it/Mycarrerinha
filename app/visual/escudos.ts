@@ -492,6 +492,14 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<rect x="0" y="0" width="26" height="7.6" fill="#FFFFFF"/><rect x="11.8" y="0" width="2.4" height="7.6" fill="#D7172F"/><rect x="0" y="3.9" width="26" height="1.9" fill="#D7172F"/><rect x="0" y="7.6" width="26" height=".6" fill="${ouro}"/></g>`
       + `${grifo}<path d="${E}" fill="none" stroke="${ouro}" stroke-width="${borda}" stroke-linejoin="round"/>`;
   }
+  // Bolonha: um oval; à esquerda, branco com uma cruz vermelha contornada de azul; à direita, listras verticais finas vermelhas e azuis
+  if (chave === "IT-BOL") {
+    const vm = c1 || "#A21C26", az = c2r || "#1A2F48", cx = 13, cy = 15, rx = 10.4, ry = 13;
+    const listras = Array.from({ length: 10 }, (_, k) => `<rect x="${(13 + k * 1.1).toFixed(2)}" y="0" width="1.13" height="30" fill="${k % 2 ? az : vm}"/>`).join("");
+    const cruz = `<path d="M5.9 2 H8.1 V13.9 H13 V16.1 H8.1 V28 H5.9 V16.1 H0 V13.9 H5.9 Z" fill="${vm}" stroke="${az}" stroke-width=".6" stroke-linejoin="round"/>`;
+    return `<defs><clipPath id="escBOL"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs><g clip-path="url(#escBOL)"><rect width="13" height="30" fill="#FFFFFF"/>${cruz}${listras}<rect x="12.8" y="0" width=".4" height="30" fill="${TINTA}"/></g>`
+      + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
