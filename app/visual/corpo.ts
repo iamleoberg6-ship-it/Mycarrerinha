@@ -172,6 +172,8 @@ function padraoKit(k: Kit, g: Geo): string {
     case "duasFaixasH": { const [f1c, f2c] = k.faixas ?? [c2, c2]; return `<rect x="${x0}" y="326" width="${x1 - x0}" height="14" fill="${f1c}"/><rect x="${x0}" y="350" width="${x1 - x0}" height="14" fill="${f2c}"/>`; }
     // listras grossas: faixas largas na cor 2 sobre a cor 1 (Fortaleza: azul com vermelho)
     case "listrasHG": return Array.from({ length: 5 }, (_, i) => `<rect x="${x0}" y="${236 + i * 56}" width="${x1 - x0}" height="28" fill="${c2}"/>`).join("");
+    // listras grossas horizontais com um filete branco fininho entre cada uma (Cobra Coral: vermelho e preto)
+    case "listrasHGB": return Array.from({ length: 5 }, (_, i) => `<rect x="${x0}" y="${236 + i * 56}" width="${x1 - x0}" height="28" fill="${c2}"/>`).join("") + Array.from({ length: 11 }, (_, i) => `<rect x="${x0}" y="${234.8 + i * 28}" width="${x1 - x0}" height="2.4" fill="#FFFFFF"/>`).join("");
     case "diagonais": return [0, 1, 2].map((i) => `<path d="M${x0} ${262 + i * 70 + 60} L${x1} ${262 + i * 70 - 40} L${x1} ${262 + i * 70 - 16} L${x0} ${262 + i * 70 + 84} Z" fill="${c2}"/>`).join("");
     // corte diagonal do ombro até a barra: a metade da direita na cor 2 (Mônaco: vermelho e branco)
     case "metadeDiagonal": return `<path d="M${150 - g.ombro + 4} 246 L${x1} 246 L${x1} 490 L${150 + g.quadril + 4} 490 Z" fill="${c2}"/>`;
@@ -388,7 +390,7 @@ export function svgCorpo(o: OpcoesCorpo): string {
   if (!regata) g.bracos.forEach((b, i) => {
     const m = mangaPath(g, b, longa, folga);
     partes.push(`<clipPath id="${idK}m${i}"><path d="${m.d}"/></clipPath>`, contorno(m.d, corManga));
-    if (jogo && ["listrasV", "listrasVG", "listrasH", "listrasHG"].includes(kit.padrao)) partes.push(`<g clip-path="url(#${idK}m${i})">${padraoKit(kit, g)}</g>`);
+    if (jogo && ["listrasV", "listrasVG", "listrasH", "listrasHG", "listrasHGB"].includes(kit.padrao)) partes.push(`<g clip-path="url(#${idK}m${i})">${padraoKit(kit, g)}</g>`);
     partes.push(sombraLado(m.d, b.J[0] - b.lado * 8, b.J[0] + g.braco * 0.7, b.lado === 1 ? 0.32 : 0.14));
     // punho/barra da manga
     if (!jogo && v.casual === "agasalho") partes.push(`<g clip-path="url(#${idK}m${i})"><path d="M${f1(b.J[0] + b.lado * 4)} 250 L${f1(b.E[0] + b.lado * (g.antebraco / 2 + 2))} ${f1(b.E[1])} L${f1(b.W[0] + b.lado * (g.antebraco * 0.36 + 2))} ${f1(b.W[1])}" stroke="#F2F0EA" stroke-width="3.2" fill="none"/><path d="M${f1(b.J[0] + b.lado * 10)} 252 L${f1(b.E[0] + b.lado * (g.antebraco / 2 + 7))} ${f1(b.E[1])} L${f1(b.W[0] + b.lado * (g.antebraco * 0.36 + 7))} ${f1(b.W[1])}" stroke="#F2F0EA" stroke-width="3.2" fill="none"/></g>`);
