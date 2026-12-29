@@ -217,6 +217,21 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<g transform="translate(2.6 10.2) scale(.64)">${cavaloB}</g><g transform="translate(23.4 10.2) scale(-.64 .64)">${cavaloB}</g>${mao}`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}" stroke-linejoin="round"/>`;
   }
+  // Coventre: bola branca e azul, a silhueta de um elefante preto em cima, uma águia prata (esquerda) e uma dourada (direita)
+  // subindo com as garras na bola, e a faixa com o nome embaixo, com uma sombra vermelha leve
+  if (chave === "EN-COV") {
+    const az = c1 || "#59CBE8", cx = 13, cy = 16.6, r = 5.4;
+    const bola = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".6"/><g transform="translate(0 1)"><path d="M13 13.4 L15 14.9 L14.2 17.2 H11.8 L11 14.9 Z" fill="${az}" stroke="${TINTA}" stroke-width=".3"/>`
+      + `<path d="M13 13.4 V10.2 M15 14.9 L18.2 13.8 M14.2 17.2 L16 20.4 M11.8 17.2 L10 20.4 M11 14.9 L7.8 13.8" stroke="${TINTA}" stroke-width=".35"/></g>`;
+    const elefante = `<g fill="#141414" stroke="#BFC5CC" stroke-width=".3" stroke-linejoin="round"><path d="M19 6.6 Q19.9 7 19.8 8.4" fill="none" stroke="#141414" stroke-width=".5"/><path d="M10.4 4.6 Q12.6 3 16 3.4 Q18.8 3.8 19 6.4 Q19.2 7.6 18.6 8.4 L18.6 10.2 L17.3 10.2 L17.1 8.9 L16.3 8.9 L16.1 10.2 L14.8 10.2 L14.8 8.8 L13 8.8 L12.8 10.2 L11.5 10.2 L11.5 8.4 Q10.8 8.2 10.4 7.6 Q10.2 8.8 9.6 9.8 Q9.2 10.6 8.4 10.4 Q8.1 10 8.6 9.7 Q9.2 8.8 9.2 7.6 Q8.6 6.8 8.8 5.8 Q9.2 4.8 10.4 4.6 Z"/></g><path d="M11.2 5 Q13.2 4.6 13.4 6.4 Q13.2 8 11.4 7.8" fill="none" stroke="#BFC5CC" stroke-width=".35"/><circle cx="9.9" cy="6" r=".26" fill="#FFFFFF"/><path d="M9.4 7.6 L8.6 8" stroke="#FFFFFF" stroke-width=".3"/>`;
+    const aguia = (cor: string, traco: string) => `<g fill="${cor}" stroke="${traco}" stroke-width=".35" stroke-linejoin="round"><path d="M5.6 13 L1.2 5.6 L3 6.4 L2.2 4 L4.2 5.4 L4.2 3 L6.2 6 Q7.2 8.8 7.2 11.8 Z"/>`
+      + `<path d="M5 12.6 Q5.8 10.2 7.6 10 Q8.2 8.6 9.2 8.8 L10.6 9.2 L9.4 9.8 Q9.2 11 8.6 12 Q8.4 14.2 7.2 15.6 L6.4 17.2 L5 18 L5.2 16.2 Q4.4 14.6 5 12.6 Z"/></g>`
+      + `<circle cx="9.1" cy="9.4" r=".25" fill="#0A0A0A"/><path d="M7.4 15 L8.4 16.6 M6.9 15.4 L7.8 17.4" stroke="${traco}" stroke-width=".5" stroke-linecap="round"/>`;
+    const faixa = `<path d="M3.2 23.8 H23.2 L22.2 25.8 L23.2 27.8 H3.2 L4.2 25.8 Z" fill="#E03A3E" opacity=".35"/>`
+      + `<path d="M2.6 23 H22.6 L21.6 25 L22.6 27 H2.6 L3.6 25 Z" fill="${az}" stroke="${TINTA}" stroke-width=".4" stroke-linejoin="round"/>`
+      + `<text x="12.6" y="26.2" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.3" textLength="14" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".3" paint-order="stroke">${(nome ?? "Coventre").toUpperCase()}</text>`;
+    return `<g transform="translate(0 .2)">${elefante}</g>${bola}${aguia("#C9CED4", "#4A5058")}<g transform="translate(26 0) scale(-1 1)">${aguia("#E2B53A", "#6B4E12")}</g>${faixa}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
