@@ -588,7 +588,8 @@ export function novoJogo(pacote: PacoteDados, d: DadosCriacao, clubeId: string, 
   void CAMINHOS;
   if (perfil.evento) noticia(save, "vida", perfil.evento.titulo, dec ? dec.resultado : perfil.evento.texto);
   sincronizar(pacote, save);
-  if (d.dificuldade) save.dificuldade = d.dificuldade;
+  // o nível de cada carreira é o do próprio jogador: números realistas para o OVR que ele tem (as carreiras antigas seguem como eram)
+  save.dificuldade = d.dificuldade ?? "realista";
   return save;
 }
 const statsVazias = (): Stats => ({ jogos: 0, titular: 0, gols: 0, assist: 0, notas: [], base: 0, baseGols: 0 });

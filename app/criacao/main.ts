@@ -1,5 +1,4 @@
 import { ROSTOS_REAIS } from "../visual/rostos-reais";
-import { DIFICULDADES, type Dificuldade } from "../../src/dificuldade";
 declare const __CARREIRA__: boolean;
 // Tela de criação do jogador em história guiada. Usa o DNA do motor (src/dna.ts).
 // As escolhas não mostram números: o DNA é surpresa até a revelação do card.
@@ -99,8 +98,6 @@ const estado: Estado = {
 };
 
 let timerNotif = 0;
-/** Dificuldade escolhida no fim da criação (vai com o jogador para a carreira). */
-let dificuldade: Dificuldade = "normal";
 const PASSOS = ["Nome", "País", "Família", "Clube", "Formação", "Corpo", "Posição", "Aparência", "DNA"];
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -340,9 +337,6 @@ function telaRevelacao(): string {
         <div class="larga"><span class="rotulo">Clube do coração</span><strong>${c && c.id ? esc(c.nome) : "Time do bairro"}</strong></div>
         <div class="larga"><span class="rotulo">Personalidade</span><strong>Será revelada nos primeiros meses de clube</strong></div>
       </section>
-      <section class="painel dificuldade"><span class="rotulo">Dificuldade da carreira</span>
-        <div class="dif-opcoes">${(["lenda", "normal", "realista"] as const).map((k) => `<button type="button" class="dif-op${dificuldade === k ? " ativo" : ""}" data-dif="${k}"><b>${DIFICULDADES[k].nome}</b><small>${DIFICULDADES[k].resumo}</small></button>`).join("")}</div>
-        <p class="sub" style="margin:6px 0 0">Não dá para mudar depois.</p></section>
       <div class="acoes-final">
         <button type="button" class="botao primario" id="guardar">${__CARREIRA__ ? "Começar a carreira" : "Guardar este jogador"}</button>
         <button type="button" class="botao" id="sortear">Sortear outro DNA</button>
@@ -445,11 +439,10 @@ function ligarEventos() {
   });
   document.getElementById("sortear")?.addEventListener("click", () => { estado.tentativa++; gerar(); render(); window.scrollTo(0, 0); });
   document.getElementById("refazer")?.addEventListener("click", () => { estado.passo = 1; render(); window.scrollTo(0, 0); });
-  document.querySelectorAll<HTMLElement>("[data-dif]").forEach((b) => b.addEventListener("click", () => { dificuldade = b.dataset.dif as Dificuldade; render(); }));
   document.getElementById("guardar")?.addEventListener("click", () => {
     const aviso = $("#aviso");
     try {
-      localStorage.setItem("mycarrerinha:jogador", JSON.stringify({ dificuldade, resultado: estado.resultado, aparencia: estado.aparencia, clube: estado.clube, perfil: estado.perfil?.id, decisao: estado.decisao, parentes: { pai: estado.pai, irmaos: estado.irmaos } }));
+      localStorage.setItem("mycarrerinha:jogador", JSON.stringify({ resultado: estado.resultado, aparencia: estado.aparencia, clube: estado.clube, perfil: estado.perfil?.id, decisao: estado.decisao, parentes: { pai: estado.pai, irmaos: estado.irmaos } }));
       if (__CARREIRA__) { localStorage.removeItem("mycarrerinha:save"); localStorage.removeItem("mycarrerinha:plano"); location.href = "index.html"; return; }
       aviso.textContent = "Jogador guardado neste navegador. A próxima tela, a primeira semana no clube, vai começar com ele.";
     } catch {
