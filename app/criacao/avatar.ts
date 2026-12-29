@@ -850,18 +850,40 @@ export interface OpcoesFoto {
   fora?: boolean;
   /** roupa de técnico na beira do campo (no lugar do uniforme) */
   tecnico?: TrajeTecnico;
+  /** escudo do clube (o desenho num quadro 26×30) para o peito da camisa na foto realista */
+  escudo?: string;
 }
 
 /** Fundos do avatar (acabamento aprovado: gradiente em dois tons, como o das mulheres). */
 const FUNDO_AVATAR: [string, string][] = [["#1E242C", "#3A4552"], ["#22252B", "#41464F"], ["#1C2420", "#38463F"], ["#26201E", "#4A403B"]];
+/** Padrão da camisa do clube no quadro da foto (360 × 450): listras, faixas e diagonais nas cores do clube. */
+function padraoNaFoto(c: Camisa): string {
+  switch (c.estilo) {
+    case "listrasV": return Array.from({ length: 10 }, (_, i) => `<rect x="${-8 + i * 40}" y="0" width="20" height="450" fill="${c.cor2}"/>`).join("");
+    case "listrasVG": return Array.from({ length: 6 }, (_, i) => `<rect x="${-10 + i * 72}" y="0" width="36" height="450" fill="${c.cor2}"/>`).join("") + Array.from({ length: 12 }, (_, i) => `<rect x="${-11 + i * 36}" y="0" width="2" height="450" fill="#FFFFFF"/>`).join("");
+    case "listrasH": return Array.from({ length: 10 }, (_, i) => `<rect x="0" y="${300 + i * 22}" width="360" height="11" fill="${c.cor2}"/>`).join("");
+    case "faixa": return `<path d="M40 330 L96 300 L360 452 L290 452 Z" fill="${c.cor2}"/>`;
+    case "faixaH": return `<rect x="0" y="392" width="360" height="16" fill="${c.cor2}"/>${c.cor3 ? `<rect x="0" y="408" width="360" height="16" fill="${c.cor3}"/>` : ""}`;
+    case "diagonais": return [300, 370, 440].map((y) => `<path d="M-6 ${y + 70} L366 ${y - 50} L366 ${y - 22} L-6 ${y + 98} Z" fill="${c.cor2}"/>`).join("");
+    default: return "";
+  }
+}
+/** Rosto realista: a foto, com a camisa do clube pintada por cima da camiseta (a luz e as dobras do tecido continuam). */
+function fotoReal(real: NonNullable<ReturnType<typeof rostoReal>>, o: OpcoesFoto): string {
+  const id = novoId("rr"), c = o.traje === "social" ? null : o.camisa;
+  const gola = c ? (luminancia(c.cor1) > 0.8 ? c.cor2 : c.estilo === "lisa" ? escurecer(c.cor1, 0.55) : c.cor2) : "";
+  const camisa = c ? `<g mask="url(#${id}m)" style="isolation:isolate"><rect width="360" height="450" fill="${c.cor1}"/>${padraoNaFoto(c)}<image href="${real.tecido}" width="360" height="450" style="mix-blend-mode:hard-light"/></g>
+    <polyline points="${real.gola}" fill="none" stroke="${gola}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".95"/><polyline points="${real.gola}" fill="none" stroke="#000" stroke-width="1" opacity=".25" transform="translate(0 3.5)"/>
+    ${o.escudo ? `<g transform="translate(${real.escudo[0] - 11} ${real.escudo[1] - 13}) scale(.85)" opacity=".95">${o.escudo}</g>` : ""}` : "";
+  return `<svg viewBox="0 0 360 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foto de perfil do jogador"><defs><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="450" style="mask-type:alpha"><image href="${real.tecido}" width="360" height="450"/></mask><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>
+    <image href="${real.img}" width="360" height="450" preserveAspectRatio="xMidYMid slice"/>${camisa}<rect width="360" height="450" fill="url(#${id})"/>
+    ${o.numero ? `<text x="330" y="432" text-anchor="end" ${attrFonte(fonteCamisa(c?.fonte ?? ""), 40)} fill="#FFFFFF" fill-opacity=".9" stroke="#000" stroke-opacity=".45" stroke-width="1.2" paint-order="stroke">${o.numero}</text>` : ""}</svg>`;
+}
 export function svgFoto(o: OpcoesFoto): string {
   const a = { ...APARENCIA_PADRAO, ...(o.aparencia ?? {}) };
   // rosto realista: a foto inteira (a cabeça avulsa do corpo desenhado continua desenhada, com a mesma pele e o mesmo cabelo)
   const real = o.aparencia && !o.soCabeca && !o.tecnico ? rostoReal(a.rostoReal) : undefined;
-  if (real) {
-    const id = novoId("rr");
-    return `<svg viewBox="0 0 360 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Foto de perfil do jogador"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs><image href="${real.img}" x="0" y="0" width="360" height="450" preserveAspectRatio="xMidYMid slice"/><rect width="360" height="450" fill="url(#${id})"/>${o.numero ? `<text x="318" y="430" text-anchor="end" ${attrFonte(fonteCamisa(o.camisa?.fonte ?? ""), 40)} fill="#FFFFFF" fill-opacity=".85" stroke="#000" stroke-opacity=".4" stroke-width="1.2" paint-order="stroke">${o.numero}</text>` : ""}</svg>`;
-  }
+  if (real) return fotoReal(real, o);
   const silhueta = !o.aparencia;
   const f = FORMAS[a.rosto];
   const rostoD = contornoRosto(f);

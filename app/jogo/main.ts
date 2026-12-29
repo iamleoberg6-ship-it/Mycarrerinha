@@ -82,6 +82,7 @@ import type { LinhaPremio, PremioMundo } from "../../src/premios-mundo";
 import { artilheirosDaSelecao } from "../../src/artilheiros";
 import { trocasDeTecnicoEm, lesoesDaTemporada } from "../../src/mundo";
 import { celebracaoHtml } from "./celebracao";
+import { corpoEscudo } from "../visual/escudos";
 import { celebracaoVista, numerosDaCarreira, metasNaMira } from "../../src/jogo";
 import { NOME_ESTILO, formacaoDoTecnico, vagasNaFormacao, DESC_FORMACAO } from "../../src/tecnicos";
 import { infoClube, idClube, idSelecao, mundo, nacionalidadeDe, baseDoClube, nivelDaBase, historicoDe, ondeJoga, rankingDaLiga, statsDaLinha, janelaDoMundo, janelasFeitas, agentesLivres, selecaoDaRodada, selecaoDoMes, type Negocio, type Selecionado } from "../../src/mundo";
@@ -236,16 +237,26 @@ function relogioDe(s: Save) {
   return r?.tipo === "relogio" ? { pulseira: r.pulseira, mostrador: r.mostrador } : null;
 }
 function corpoDe(s: Save, traje: "jogo" | "casual", clubeId?: string): string {
+  // rosto realista: o retrato com a camisa do clube pintada no lugar do boneco de corpo inteiro (desenho com foto destoa)
+  if ((s.jogador.aparencia as Partial<Aparencia> | undefined)?.rostoReal) {
+    const id = clubeId ?? s.carreira.clubeId, [a, b] = cores(id);
+    return svgFoto({ aparencia: apDe(s), traje: traje === "jogo" ? "jogo" : "social", ...(traje === "jogo" ? { camisa: { cor1: a.toUpperCase() === "#FFFFFF" ? "#F4F4F2" : a, cor2: b ?? "#111111", estilo: estiloDoClube(id), fonte: id }, escudo: escudoNoPeito(id) } : {}) });
+  }
   return svgCorpo({ aparencia: s.jogador.aparencia ? apDe(s) : null, visual: visualDe(s.jogador), alturaCm: s.jogador.alturaCm, traje, kit: kitDe(s, clubeId), relogio: relogioDe(s) });
 }
 function capaDe(s: Save, edicao: number, clube: string, regional: boolean): string {
   return capaVideogame({ edicao, jogador: s.jogador.apelido, numero: s.jogador.numero, cores: infoClube(pacote, clube)?.cores ?? ["#0B7A3B", "#F5C400"], corpoSvg: corpoDe(s, "jogo", clube), ...(regional ? { edicaoDe: NOME_PAIS[s.jogador.pais] ?? "Brasil" } : {}) });
 }
+const ESTILOS_CAMISA = new Set(["lisa", "listrasV", "listrasVG", "listrasH", "faixa", "faixaH", "diagonais"]);
+/** O padrão da camisa do clube (listras, faixa...) para a foto realista. */
+const estiloDoClube = (id: string) => { const p = infoClube(pacote, idClube(id))?.padrao ?? "lisa"; return (ESTILOS_CAMISA.has(p) ? p : "lisa") as "lisa"; };
+/** O escudo do clube para o peito da camisa (a seleção usa a bandeira). */
+const escudoNoPeito = (id: string) => { if (id.startsWith("NAT-")) return ""; const [a, b] = cores(id); return corpoEscudo(idClube(id), a, b, infoClube(pacote, id)?.nome); };
 function foto(s: Save): string {
   const [a, b] = cores(s.carreira.clubeId);
   const ap = { ...APARENCIA_PADRAO, ...((s.jogador.aparencia as Partial<Aparencia>) ?? {}) };
   // o fundo é o do clube: as cores dele, escurecidas para o rosto continuar em destaque
-  return svgFoto({ aparencia: ap, fundo: [escurecer(a, 0.55), a], camisa: { cor1: a.toUpperCase() === "#FFFFFF" ? "#F4F4F2" : a, cor2: b ?? "#111111", estilo: "lisa", fonte: s.carreira.clubeId }, numero: s.jogador.numero, traje: "jogo", pescoco: tatuagemPescoco(visualDe(s.jogador).tatuagens.pescoco) });
+  return svgFoto({ aparencia: ap, fundo: [escurecer(a, 0.55), a], camisa: { cor1: a.toUpperCase() === "#FFFFFF" ? "#F4F4F2" : a, cor2: b ?? "#111111", estilo: estiloDoClube(s.carreira.clubeId), fonte: s.carreira.clubeId }, escudo: escudoNoPeito(s.carreira.clubeId), numero: s.jogador.numero, traje: "jogo", pescoco: tatuagemPescoco(visualDe(s.jogador).tatuagens.pescoco) });
 }
 /** Rosto de um personagem do jogo (rival, companheiro), sorteado pelo nome: sempre o mesmo para o mesmo nome. */
 function fotoNpc(nome: string, clubeId: string, idade = 25): string {
@@ -1751,7 +1762,7 @@ function capaAlbum(s: Save): CapaAlbum {
   const c = s.carreira, [a, b] = cores(c.clubeId), n = namoroDe(c);
   const clubes = [...c.historico.map((h) => h.clubeId ?? ""), c.clubeId].filter((id) => id && !id.startsWith("NAT"));
   const ap = { ...APARENCIA_PADRAO, ...((s.jogador.aparencia as Partial<Aparencia>) ?? {}) };
-  const retrato = svgFoto({ aparencia: ap, camisa: { cor1: a.toUpperCase() === "#FFFFFF" ? "#F4F4F2" : a, cor2: b ?? "#111111", estilo: "lisa", fonte: c.clubeId }, numero: s.jogador.numero, traje: "jogo", semFundo: true, pescoco: tatuagemPescoco(visualDe(s.jogador).tatuagens.pescoco) });
+  const retrato = svgFoto({ aparencia: ap, camisa: { cor1: a.toUpperCase() === "#FFFFFF" ? "#F4F4F2" : a, cor2: b ?? "#111111", estilo: estiloDoClube(c.clubeId), fonte: c.clubeId }, escudo: escudoNoPeito(c.clubeId), numero: s.jogador.numero, traje: "jogo", semFundo: true, pescoco: tatuagemPescoco(visualDe(s.jogador).tatuagens.pescoco) });
   const pessoas: CapaAlbum["pessoas"] = [];
   (n.filhos ?? []).forEach((f, i) => pessoas.push({ svg: retratoFilho(s, f, i), nome: f.nome, papel: meninaDe(f) ? "filha" : "filho" }));
   if (n.par) pessoas.push({ svg: fotoDoPerfil(n.par), nome: n.par.nome, papel: n.par.etapa === "casados" ? "esposa" : "namorada" });
