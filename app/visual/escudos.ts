@@ -479,6 +479,19 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `${urubu}<text x="17.6" y="25.6" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="300" font-size="8.4" fill="#FFFFFF">F</text>`
       + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#5A5A5A" stroke-width="${borda * 0.7}"/>`;
   }
+  // Gênova Grifone: escudo retangular com contorno dourado; em cima, uma faixa achatada branca com a cruz vermelha;
+  // embaixo, metade vermelha e metade azul, com um grifo dourado em pé segurando uma bolinha
+  if (chave === "IT-GEN") {
+    const ouro = "#E2B53A", tr = "#6B4E12", E = "M2.2 2 H23.8 V24.4 Q23.8 27.4 13 28.8 Q2.2 27.4 2.2 24.4 Z";
+    const grifo = `<g fill="${ouro}" stroke="${tr}" stroke-width=".35" stroke-linejoin="round">`
+      + `<path d="M14.2 14.8 Q17.4 12 20.6 11.6 Q19.6 12.8 20.4 13.2 Q19 13.8 19.8 14.4 Q18.2 14.8 18.6 15.6 Q16.8 16 15.4 17 Z"/>`
+      + `<path d="M10.8 12.6 Q9.6 12.4 9.2 11.6 Q9.4 10.8 10.4 11 Q11.2 9.8 12.6 10.2 L13.4 9.2 L13.6 10.6 Q13.8 10.8 13.8 12 Q15.2 13.6 15.4 16 Q15.8 18.4 15 20 L16.2 23.6 L14.8 23.6 L14 21.2 L13.4 23.6 L12 23.6 L12.4 20.6 Q11.4 19.4 11.6 17.6 L10 17.4 Q9.6 16.6 10.4 16.4 L11.8 16.4 Q12.4 14.6 11.6 13.4 Q11 13 10.6 12.4 Z"/>`
+      + `<path d="M15.6 21 Q17.6 21.4 17.8 23.4 Q17 22 15.6 22.2 Z"/></g><circle cx="12.3" cy="11.3" r=".3" fill="#0A0A0A"/>`
+      + `<circle cx="9.2" cy="17" r="1.2" fill="#FFFFFF" stroke="#0A0A0A" stroke-width=".35"/><path d="M8.6 16.6 L9.2 16.2 L9.8 16.6 L9.6 17.4 H8.8 Z" fill="#0A0A0A"/>`;
+    return `<defs><clipPath id="escGEN"><path d="${E}"/></clipPath></defs><g clip-path="url(#escGEN)"><rect x="0" y="0" width="13" height="30" fill="${c1 || "#A2001D"}"/><rect x="13" y="0" width="13" height="30" fill="#0A2A66"/>`
+      + `<rect x="0" y="0" width="26" height="7.6" fill="#FFFFFF"/><rect x="11.8" y="0" width="2.4" height="7.6" fill="#D7172F"/><rect x="0" y="3.9" width="26" height="1.9" fill="#D7172F"/><rect x="0" y="7.6" width="26" height=".6" fill="${ouro}"/></g>`
+      + `${grifo}<path d="${E}" fill="none" stroke="${ouro}" stroke-width="${borda}" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
