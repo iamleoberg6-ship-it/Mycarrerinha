@@ -595,6 +595,17 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text transform="translate(14.6 16.9) rotate(-42.5)" x="0" y="0" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.6" textLength="17" lengthAdjust="spacingAndGlyphs" fill="${az}">${(nome ?? "Hoffenhaim").toUpperCase()}</text>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
   }
+  // Paderborna: um círculo branco em cima e azul embaixo, com um traço preto no meio que passa do círculo à direita;
+  // "SC" em preto em cima e "07" em branco embaixo
+  if (chave === "DE-SCP") {
+    const az = c1 || "#005EA8", cx = 12, cy = 15, r = 10.6, F = `font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" text-anchor="middle"`;
+    return `<defs><clipPath id="escSCP"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>`
+      + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF"/><g clip-path="url(#escSCP)"><rect x="0" y="${cy}" width="26" height="15" fill="${az}"/></g>`
+      + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`
+      + `<rect x="${cx - r}" y="${cy - .7}" width="${25.4 - (cx - r)}" height="1.4" fill="${TINTA}"/>`
+      + `<text x="${cx}" y="${cy - 2.4}" ${F} font-size="8" fill="${TINTA}">SC</text>`
+      + `<text x="${cx}" y="${cy + 8.4}" ${F} font-size="8" fill="#FFFFFF">07</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
