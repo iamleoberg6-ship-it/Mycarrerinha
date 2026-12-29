@@ -629,6 +629,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<circle cx="13" cy="15" r="12.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><circle cx="13" cy="15" r="10.4" fill="${az}"/>`
       + `<g transform="translate(13 15.6) scale(.95) translate(-13 -12.9)">${flor}</g>`;
   }
+  // Ponte Pretinha: escudo listrado na vertical em preto e branco, com uma faixa diagonal branca escrita "MACACA"
+  if (chave === "PON") {
+    const E = FORMAS[0];
+    const listras = Array.from({ length: 9 }, (_, k) => `<rect x="${(1 + k * 24 / 9).toFixed(2)}" y="0" width="${(24 / 9 + .04).toFixed(2)}" height="30" fill="${k % 2 ? "#0A0A0A" : "#FFFFFF"}"/>`).join("");
+    return `<defs><clipPath id="escPON"><path d="${E}"/></clipPath></defs><g clip-path="url(#escPON)">${listras}`
+      + `<path d="M-2 21.6 L28 6.4 L28 11.6 L-2 26.8 Z" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".45"/></g>`
+      + `<text transform="translate(13 16.9) rotate(-26.9)" x="0" y="1.35" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="4" textLength="15" lengthAdjust="spacingAndGlyphs" fill="#0A0A0A">MACACA</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
