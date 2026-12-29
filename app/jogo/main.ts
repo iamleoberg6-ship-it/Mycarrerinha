@@ -83,7 +83,8 @@ import { artilheirosDaSelecao } from "../../src/artilheiros";
 import { trocasDeTecnicoEm, lesoesDaTemporada } from "../../src/mundo";
 import { celebracaoHtml } from "./celebracao";
 import { corpoEscudo } from "../visual/escudos";
-import { celebracaoVista, numerosDaCarreira, metasNaMira, metasDaTemporada, escolherMeta, escolherDilema, enredoDaTemporada } from "../../src/jogo";
+import { celebracaoVista, numerosDaCarreira, metasNaMira, metasDaTemporada, escolherMeta, escolherDilema, enredoDaTemporada, entradaHall, type EntradaHall } from "../../src/jogo";
+import { rostoReal } from "../visual/rostos-reais";
 import { NOME_ESTILO, formacaoDoTecnico, vagasNaFormacao, DESC_FORMACAO } from "../../src/tecnicos";
 import { infoClube, idClube, idSelecao, mundo, nacionalidadeDe, baseDoClube, nivelDaBase, historicoDe, ondeJoga, rankingDaLiga, statsDaLinha, janelaDoMundo, janelasFeitas, agentesLivres, selecaoDaRodada, selecaoDoMes, type Negocio, type Selecionado } from "../../src/mundo";
 import { statsAte } from "../../src/estatisticas";
@@ -473,7 +474,7 @@ function preencherListaNuvem() {
 function opcoesHtml(s: Save): string {
   void s;
   setTimeout(preencherListaNuvem, 0);
-  return `<section class="painel opcoes-topo"><p class="rotulo">Opções</p><p class="sub" style="margin:8px 0">O jogo salva sozinho neste navegador e, dentro do Claude, também na sua conta: se o navegador perder o save, é só carregar a carreira da lista abaixo. Baixar o arquivo é uma cópia extra.</p><div class="ferr-botoes"><button class="botao peq" data-acao="baixar-save">Baixar save</button><button class="botao sec peq" data-acao="carregar-save">Carregar save</button></div><p id="avisoSave" class="sub aviso-save" role="status"></p><p id="statusNuvem" class="sub" style="font-size:12.5px">${textoNuvem()}</p><div id="listaNuvem" class="sub" style="font-size:13px;margin:6px 0"></div><div class="ferr-botoes"><button class="botao sec peq" data-acao="pular">Simular até a próxima janela</button><button class="botao sec peq" data-acao="recomecar">Apagar carreira e recomeçar</button></div><p class="sub" style="margin-top:6px">Simular joga as semanas no automático (decisões e plano padrão) até abrir a próxima janela de transferências com você já profissional (no máximo 60 semanas). As propostas ficam para você decidir.</p><a class="botao sec peq" href="tecnico.html" style="margin-top:8px">Carreira de técnico</a></section>`;
+  return `<section class="painel opcoes-topo"><p class="rotulo">Opções</p><p class="sub" style="margin:8px 0">O jogo salva sozinho neste navegador e, dentro do Claude, também na sua conta: se o navegador perder o save, é só carregar a carreira da lista abaixo. Baixar o arquivo é uma cópia extra.</p><div class="ferr-botoes"><button class="botao peq" data-acao="baixar-save">Baixar save</button><button class="botao sec peq" data-acao="carregar-save">Carregar save</button></div><p id="avisoSave" class="sub aviso-save" role="status"></p><p id="statusNuvem" class="sub" style="font-size:12.5px">${textoNuvem()}</p><div id="listaNuvem" class="sub" style="font-size:13px;margin:6px 0"></div><div class="ferr-botoes"><button class="botao sec peq" data-acao="pular">Simular até a próxima janela</button><button class="botao sec peq" data-acao="recomecar">Apagar carreira e recomeçar</button></div><p class="sub" style="margin-top:6px">Simular joga as semanas no automático (decisões e plano padrão) até abrir a próxima janela de transferências com você já profissional (no máximo 60 semanas). As propostas ficam para você decidir.</p><a class="botao sec peq" href="tecnico.html" style="margin-top:8px">Carreira de técnico</a><details class="hall-op"><summary>🏆 Hall da Fama</summary>${hallHtml()}</details></section>`;
 }
 let vistaTabela: "liga" | "base" | CopaId = "liga", tabelaEscolhida = false, verOutras = false;
 let subTabela: "classificacao" | "estatisticas" | "premios" | "revista" | "historia" = "classificacao";
@@ -2332,6 +2333,21 @@ function recordesHtml(s: Save): string {
   return `<p class="rotulo">Recordes <small>(a história de cada clube e da seleção)</small></p>${listas.map(linha).join("")}${apos}`;
 }
 /** Fim da carreira: a despedida, com tudo o que ficou. */
+const CHAVE_HALL = "mycarrerinha:hall";
+/** Guarda a carreira encerrada no Hall da Fama deste aparelho (uma vez por carreira) e devolve a lista. */
+function hallDaFama(s?: Save): EntradaHall[] {
+  const l = ler<EntradaHall[]>(CHAVE_HALL) ?? [];
+  const e = s ? entradaHall(pacote, s) : undefined;
+  if (e) { const i = l.findIndex((x) => x.id === e.id); if (i >= 0) l[i] = e; else l.push(e); gravar(CHAVE_HALL, l); }
+  return l.sort((a, b) => b.pontos - a.pontos);
+}
+const NOME_DIF: Record<string, string> = { lenda: "Lenda", normal: "Normal", realista: "Realista" };
+function hallHtml(s?: Save): string {
+  const l = hallDaFama(s);
+  if (!l.length) return `<p class="rotulo">Hall da Fama</p><p class="sub">Nenhuma carreira encerrada ainda. Quando um jogador pendurar as chuteiras, ele entra aqui.</p>`;
+  const meu = s?.semente;
+  return `<p class="rotulo">Hall da Fama · suas carreiras</p><div class="hall">${l.slice(0, 20).map((e, i) => { const r = rostoReal(e.rostoReal); return `<div class="hall-linha${e.id === meu ? " eu" : ""}"><span class="hall-pos">${i + 1}º</span>${r ? `<img src="${r.img}" alt="">` : `<span class="hall-sem">${esc(e.apelido.slice(0, 1))}</span>`}<div><b>${esc(e.apelido)}</b><small>${e.inicio}–${e.fim} · ${esc(e.clube)} · ${esc(e.nivel)} · ${NOME_DIF[e.dificuldade] ?? e.dificuldade}</small><small>${e.jogos} jogos · ${e.gols} gols · ${e.titulos} títulos${e.bolas ? ` · ${e.bolas} Bola${e.bolas > 1 ? "s" : ""} de Ouro` : ""}${e.camisa ? " · camisa aposentada" : ""}</small></div><span class="hall-pts">${e.pontos}</span></div>`; }).join("")}</div><p class="sub">A pontuação soma títulos, prêmios, gols, jogos e seleção. Bata o seu próprio recorde.</p>`;
+}
 function telaDespedida(s: Save): string {
   const d = s.carreira.encerrada!, j = s.jogador, hist = s.carreira.historico, t = totaisDaCarreira(hist), sl = s.carreira.selecao;
   const clubes = clubesDaCarreira(hist.filter((h) => h.jogos));
@@ -2351,6 +2367,7 @@ function telaDespedida(s: Save): string {
       <p class="sub">Todas as competições pelo clube.</p>
       ${t.titulos.length ? `<p class="rotulo">Títulos</p><p class="sub">${t.titulos.map((x) => `${esc(x.nome)} ${x.ano}`).join(" · ")}</p>` : ""}
       ${t.premios.length ? `<p class="rotulo">Prêmios</p><p class="sub">${t.premios.map((x) => `${esc(x.nome)} ${x.ano}`).join(" · ")}</p>` : ""}
+      ${hallHtml(s)}
       <button class="botao grande" data-acao="perfil">Ver o perfil completo</button>
       <a class="botao" href="tecnico.html">Começar a carreira de técnico</a>
       <button class="botao sec" data-acao="recomecar">Começar uma nova carreira</button>

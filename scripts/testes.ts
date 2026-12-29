@@ -2412,3 +2412,12 @@ teste("Grandes decisões: no máximo três por temporada, a escolha tem efeito n
   const res = jogoMod.escolherDilema(pacote, s, "ir");
   assert.ok(res && s.carreira.moral > Math.min(moral, 80) && !s.carreira.dilema);
 });
+teste("Hall da Fama: a carreira encerrada vira uma linha com pontos, números e o clube de casa", () => {
+  const r = criarJogador({ nome: "Teste Hall", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "hall-t" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "hall-t");
+  assert.equal(jogoMod.entradaHall(pacote, s), undefined, "carreira em andamento não entra");
+  for (let w = 0; w < SEMANAS_TEMPORADA * 30 && !s.carreira.encerrada; w++) semanaAutomatica(pacote, s);
+  const e = jogoMod.entradaHall(pacote, s)!;
+  assert.ok(e && e.jogos > 100 && e.pontos > 0 && e.fim >= e.inicio, JSON.stringify(e));
+});

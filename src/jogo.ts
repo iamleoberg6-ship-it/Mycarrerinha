@@ -3049,6 +3049,8 @@ function checarRecordes(pacote: PacoteDados, s: Save, eventos: string[]) {
 export interface Despedida {
   ano: number; idade: number; motivo: "anunciada" | "idade" | "sem-clube"; texto: string;
   nivel: { titulo: string; texto: string };
+  /** pontuação de lenda (títulos, prêmios, gols, jogos, seleção): a régua do Hall da Fama */
+  pontos?: number;
   /** clube do coração da carreira (onde mais jogou) e se ele aposentou a camisa */
   casa?: { clubeId: string; jogos: number; gols: number; camisa?: string };
   recordes: string[];
@@ -3081,7 +3083,7 @@ export function despedida(pacote: PacoteDados, s: Save, motivo: Despedida["motiv
     const info = infoClube(pacote, casa.id);
     receberReliquias(s, [{ conquista: "camisa-aposentada", reliquia: { id: "rel-camisa-aposentada", chave: "camisa-aposentada", tipo: "camisa", nome: `Camisa ${j.numero ?? ""} aposentada`, legenda: `${info?.nome ?? ""} · ${casa.jogos} jogos, ${casa.gols} gols`, ano: ultimo.ano, cores: [info?.cores[0] ?? "#2E7D4F", info?.cores[1] ?? "#FFFFFF"], modelo: info?.padrao ?? "lisa", numero: j.numero } }], []);
   }
-  return { ano: ultimo.ano, idade: ultimo.idade, motivo, texto, nivel, ...(casa ? { casa: { clubeId: casa.id, jogos: casa.jogos, gols: casa.gols, ...(aposentaCamisa ? { camisa: j.numero } : {}) } } : {}), recordes: recs };
+  return { ano: ultimo.ano, idade: ultimo.idade, motivo, texto, nivel, pontos: Math.round(pontos), ...(casa ? { casa: { clubeId: casa.id, jogos: casa.jogos, gols: casa.gols, ...(aposentaCamisa ? { camisa: j.numero } : {}) } } : {}), recordes: recs };
 }
 /** Anunciar que esta é a última temporada (a partir dos 30, ou dos 28 sem clube). Dá para voltar atrás até o fim dela. */
 export function anunciarAposentadoria(s: Save): { ok: boolean; msg: string } {
@@ -3572,4 +3574,19 @@ export function enredoDaTemporada(pacote: PacoteDados, s: Save): Enredo | undefi
   if (pos <= 6) return { capitulo, titulo: "Na briga pela vaga continental", linha: `${pos}º lugar na ${liga.curto}. ${finalTxt}` };
   const art = c.stats.gols;
   return { capitulo, titulo: art >= 8 ? `Temporada de ${art} gols` : "Meio da tabela", linha: `${pos}º lugar na ${liga.curto}. ${finalTxt}` };
+}
+
+// ------------------------------------------------------------------ Hall da Fama (as carreiras encerradas, neste aparelho)
+export interface EntradaHall { id: string; apelido: string; pais: string; posicao: string; dificuldade: string; inicio: number; fim: number; clube: string; clubeId?: string;
+  jogos: number; gols: number; assist: number; titulos: number; bolas: number; pontos: number; nivel: string; rostoReal?: string; camisa?: boolean }
+/** A linha do Hall da Fama de uma carreira encerrada. */
+export function entradaHall(pacote: PacoteDados, s: Save): EntradaHall | undefined {
+  const c = s.carreira, d = c.encerrada;
+  if (!d) return undefined;
+  const t = totaisDaCarreira(c.historico), premios = c.historico.flatMap((h) => h.premios ?? []);
+  const ini = c.historico.find((h) => h.jogos && !h.fase)?.ano ?? d.ano;
+  return { id: s.semente, apelido: s.jogador.apelido, pais: s.jogador.pais, posicao: s.jogador.posicao, dificuldade: s.dificuldade ?? "lenda", inicio: ini, fim: d.ano,
+    clube: d.casa ? infoClube(pacote, d.casa.clubeId)?.nome ?? "" : "", ...(d.casa ? { clubeId: d.casa.clubeId } : {}), jogos: t.jogos, gols: t.gols, assist: t.assist, titulos: t.titulos.length,
+    bolas: premios.filter((p) => /^Bola de Ouro/.test(p)).length, pontos: d.pontos ?? 0, nivel: d.nivel.titulo,
+    ...((s.jogador.aparencia as { rostoReal?: string } | undefined)?.rostoReal ? { rostoReal: (s.jogador.aparencia as { rostoReal?: string }).rostoReal } : {}), ...(d.casa?.camisa ? { camisa: true } : {}) };
 }
