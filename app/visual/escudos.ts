@@ -171,6 +171,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<circle cx="13" cy="15" r="12.4" fill="${fundo}" stroke="${TINTA}" stroke-width="${borda * 0.8}"/><circle cx="13" cy="15" r="10.6" fill="none" stroke="${letra}" stroke-width=".6"/>`
       + `<text x="13" y="20.8" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="16" fill="${letra}">${l}</text>`;
   }
+  // Sevilha Andaluz: listras verticais vermelhas e brancas e uma bola de capotão no centro, num disco branco
+  if (chave === "ES-SEV") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", cx = 13, cy = 14.6, r = 4.8, vm = c2r || "#D21F2C";
+    const bola = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#B5743A" stroke="${TINTA}" stroke-width=".5"/>`
+      + `<path d="M${cx - r} ${cy} Q${cx} ${cy - r * 0.55} ${cx + r} ${cy} M${cx - r} ${cy} Q${cx} ${cy + r * 0.55} ${cx + r} ${cy} M${cx} ${cy - r} Q${cx - r * 0.5} ${cy} ${cx} ${cy + r} M${cx} ${cy - r} Q${cx + r * 0.5} ${cy} ${cx} ${cy + r}" fill="none" stroke="#5A3418" stroke-width=".4"/>`
+      + `<path d="M${cx - r * 0.25} ${cy - r * 0.62} h${r * 0.5} M${cx - r * 0.25} ${cy - r * 0.42} h${r * 0.5}" stroke="#F3E3C8" stroke-width=".35"/><circle cx="${cx - r * 0.35}" cy="${cy - r * 0.4}" r="${r * 0.18}" fill="#ffffff55"/>`;
+    return `<defs><clipPath id="escSEV"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escSEV)">${[0, 2, 4, 6].map((k) => `<rect x="${(k * 26 / 7).toFixed(2)}" y="0" width="${(26 / 7).toFixed(2)}" height="30" fill="${vm}"/>`).join("")}</g>`
+      + `<circle cx="${cx}" cy="${cy}" r="6.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".6"/>${bola}<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
@@ -513,6 +522,9 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="M11.2 15.4 Q13 14.6 14.8 15.4 Q14.6 16.8 13 17 Q11.4 16.8 11.2 15.4 Z" fill="#0A0A0A"/>`
       + `<path d="M13 17 V17.8 M13 17.8 Q10.2 17.6 7.6 19.8 M13 17.8 Q15.8 17.6 18.4 19.8" fill="none"/>`
       + `<path d="M9 20.2 Q13 22.6 17 20.2" fill="none" stroke-width=".55"/><path d="M10 20.9 L10.6 19.2 L11.2 21.3 M16 20.9 L15.4 19.2 L14.8 21.3" fill="#FFFFFF" stroke-width=".35"/></g>`
+    : chave === "ES-ATH" ? `<g stroke="#0A0A0A" stroke-width=".45" stroke-linejoin="round"><path d="M12.1 23.4 L12.4 17.2 L10.6 15.6 L11 15.1 L12.5 16.2 L12.7 14.2 H13.3 L13.5 16.2 L15 15 L15.4 15.5 L13.6 17.2 L13.9 23.4 Z" fill="#7A4A22"/>`
+      + `<g fill="#2F8A3A"><circle cx="13" cy="10.4" r="4.4"/><circle cx="9.2" cy="12.6" r="3.1"/><circle cx="16.8" cy="12.6" r="3.1"/><circle cx="10.6" cy="8.8" r="2.5"/><circle cx="15.4" cy="8.8" r="2.5"/></g>`
+      + `<path d="M9.4 23.6 H16.6" stroke-width=".6"/></g>`
     : chave === "ES-VAL" ? `<g transform="translate(13 17.6) scale(1.12) translate(-13 -17.6)"><path d="M13 15.6 L13.7 14.2 L14.3 15.4 Q15.4 15.2 16 16 Q18.4 13.6 22.4 14.2 Q21.2 15.4 21.4 17.2 Q20 16.6 19 17.6 Q18.6 18.8 17 18.6 Q16 19.4 15.4 21 Q14.2 20 13 21.6 Q11.8 20 10.6 21 Q10 19.4 9 18.6 Q7.4 18.8 7 17.6 Q6 16.6 4.6 17.2 Q4.8 15.4 3.6 14.2 Q7.6 13.6 10 16 Q10.6 15.2 11.7 15.4 L12.3 14.2 Z" fill="#0A0A0A"/><circle cx="12.4" cy="16.2" r=".3" fill="#F08A1C"/><circle cx="13.6" cy="16.2" r=".3" fill="#F08A1C"/></g>` : "";
   const detalhe = SIMBOLO + NOME_COM + LETRAS_REM + BAND_COR + NUM_B04 + RED_BOI + MULHER_ATA + LEAO_SCP + TORRE_PFC + LETRA_GAL + CRUZ_VAS + CRUZEIRO + ESTRELA + COROA + LETRA_FLU + YNWA + LEAO + GALO + (DETALHE[chave] ? `<path d="${d}" transform="translate(13 15) scale(.9) translate(-13 -15)" fill="none" stroke="${DETALHE[chave]}" stroke-width="1.1"/>` : "");
   return `<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><path d="${d}" fill="${c1}"/><g clip-path="url(#${id})">${chave === "EN-MCI" ? LISTRAS_MCI(c1) : chave === "EN-MUN" ? `<rect width="26" height="30" fill="${c1}"/><g transform="rotate(-45 13 15)" fill="#FBE122">${[9.2, 14.8, 20.4].map((y) => `<rect x="-10" y="${y}" width="50" height="2.6"/>`).join("")}</g>` : chave === "FOR" || chave === "FLU" || chave === "TR-GAL" ? DESENHOS[3](c1, c2, "") : chave === "EN-TOT" || chave === "BOT" || chave === "CRU" || chave === "FR-PFC" || chave === "REM" || chave === "NL-AJA" || chave === "AME" || chave === "DE-SGE" ? "" : chave === "CAP" ? `<rect width="26" height="30" fill="#C8102E"/><g transform="rotate(-45 13 15)" fill="#0A0A0A">${[-8, -2.4, 3.2, 8.8, 14.4, 20, 25.6, 31.2].map((y) => `<rect x="-14" y="${y}" width="54" height="2.8"/>`).join("")}</g>`
