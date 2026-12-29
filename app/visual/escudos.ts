@@ -675,6 +675,14 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<circle cx="13" cy="15" r="12.2" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/>`
       + `<path d="M${cx} ${cy} Q${cx + .8} ${cy + 5} ${cx + 3} ${cy + 9.4}" fill="none" stroke="${vd}" stroke-width="1.1" stroke-linecap="round"/>${folhas}`;
   }
+  // Bréste: escudo todo vermelho, com "SB" em cima e "29" embaixo, em letras brancas bem fininhas de fonte clássica
+  if (chave === "FR-BRE") {
+    const E = FORMAS[7], F = `font-family="Didot, 'Bodoni 72', 'Times New Roman', Georgia, 'Noto Serif', 'Noto Serif CJK JP', serif" font-weight="300" fill="#FFFFFF" stroke="none" text-anchor="middle"`;
+    return `<path d="${E}" fill="${c1 || "#E30613"}"/>`
+      + `<text x="13" y="13.2" ${F} font-size="9.6" letter-spacing=".3">SB</text>`
+      + `<text x="13" y="22.6" ${F} font-size="8">29</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
