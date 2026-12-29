@@ -154,6 +154,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="17.9" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="7.6" textLength="14.4" lengthAdjust="spacingAndGlyphs" fill="#0A0A0A" stroke="#FFFFFF" stroke-width=".8" paint-order="stroke">PSV</text>`
       + `<ellipse cx="13" cy="15" rx="12.4" ry="9.2" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Ipisuiche: o formato do Braga (topo de torre com ameias), contorno vermelho, azul por dentro e ondinhas vermelhas
+  if (chave === "EN-IPS") {
+    const esc = "M2.4 6 V2 H6 V4.2 H8.6 V2 H12 V4.2 H14 V2 H17.4 V4.2 H20 V2 H23.6 V6 V17.4 Q23.6 25 13 29 Q2.4 25 2.4 17.4 Z";
+    const onda = (y: number) => `<path d="M2 ${y} q1.75 -1.6 3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0 t3.5 0" fill="none" stroke="#E30613" stroke-width="1.1" stroke-linecap="round"/>`;
+    return `<defs><clipPath id="cIPS"><path d="${esc}"/></clipPath></defs><path d="${esc}" fill="${c1 || "#0044A9"}"/><g clip-path="url(#cIPS)">${[11.4, 16.2, 21].map(onda).join("")}</g>`
+      + `<path d="${esc}" fill="none" stroke="#E30613" stroke-width="${borda * 0.9}" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
