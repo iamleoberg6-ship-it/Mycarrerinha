@@ -83,7 +83,7 @@ import { artilheirosDaSelecao } from "../../src/artilheiros";
 import { trocasDeTecnicoEm, lesoesDaTemporada } from "../../src/mundo";
 import { celebracaoHtml } from "./celebracao";
 import { corpoEscudo } from "../visual/escudos";
-import { celebracaoVista, numerosDaCarreira, metasNaMira, metasDaTemporada, escolherMeta, escolherDilema } from "../../src/jogo";
+import { celebracaoVista, numerosDaCarreira, metasNaMira, metasDaTemporada, escolherMeta, escolherDilema, enredoDaTemporada } from "../../src/jogo";
 import { NOME_ESTILO, formacaoDoTecnico, vagasNaFormacao, DESC_FORMACAO } from "../../src/tecnicos";
 import { infoClube, idClube, idSelecao, mundo, nacionalidadeDe, baseDoClube, nivelDaBase, historicoDe, ondeJoga, rankingDaLiga, statsDaLinha, janelaDoMundo, janelasFeitas, agentesLivres, selecaoDaRodada, selecaoDoMes, type Negocio, type Selecionado } from "../../src/mundo";
 import { statsAte } from "../../src/estatisticas";
@@ -370,7 +370,7 @@ function telaSemana(s: Save): string {
   const focos: [Grupo, string][] = [["fisico", "Físico"], ["tecnico", "Técnico"], ["tatico", "Tático"]];
   const ints: [Intensidade, string][] = [["leve", "Leve"], ["normal", "Normal"], ["alta", "Puxado"]];
   const acoesDisp = (Object.keys(ACOES) as Acao[]).filter((a) => a !== "video" || jogo);
-  const conquistasHtml = cardConquista(s), miraHtml = cardMetas(s) + cardNaMira(s);
+  const conquistasHtml = cardEnredo(s) + cardConquista(s), miraHtml = cardMetas(s) + cardNaMira(s);
   const pend = [cardDilema(s), cardEmpresario(s), cardAnuncio(s), cardPatrocinio(s), cardEvento(s), cardAgenda(s), cardNumero(s), cardConvites(s), cardSugestao(s), cardNegocioMidia(s), nProp ? `<button class="painel aviso-mercado" data-aba="mercado"><span>📩</span><span><b>${nProp} ${nProp === 1 ? "proposta" : "propostas"} na mesa</b><small>${jan ? `Janela aberta até a semana ${jan.fim + 1}` : "Responda antes que expire"} · tocar para ver ›</small></span></button>` : ""].filter((x) => x.trim());
   nPendencias = pend.length;
   const rotuloJogar = jc && escQ !== "lesionado" ? (aba === "semana" ? "Ir para o jogo de quarta" : "Jogo de quarta") : jogo && escPrev !== "lesionado" ? (aba === "semana" ? "Ir para o jogo" : "Jogar") : (aba === "semana" ? "Fechar a semana" : "Fechar semana");
@@ -438,6 +438,11 @@ function cardMetas(s: Save): string {
   if (!mt || c.semana > SEMANAS_PRE + 3 || mt.escolhidas.length >= 3) return "";
   return `<section class="painel metas-temp"><p class="rotulo">🎯 Metas da temporada ${ANO_INICIAL + c.temporada}</p><p class="sub" style="margin:2px 0 8px">Escolha até três. Cumprir dá fama, torcida e bônus; falhar vira cobrança. ${mt.escolhidas.length}/3 escolhidas.</p>
     <div class="metas-ops">${mt.ofertas.map((m) => { const on = mt.escolhidas.some((x) => x.id === m.id); return `<button class="meta-op${on ? " ativo" : ""}" data-meta="${esc(m.id)}" aria-pressed="${on}"><b>${esc(m.texto)}</b>${m.dificil ? `<small>difícil · vale o dobro</small>` : ""}</button>`; }).join("")}</div></section>`;
+}
+/** A manchete da temporada: a história que o jogo está contando agora. */
+function cardEnredo(s: Save): string {
+  const e = enredoDaTemporada(pacote, s);
+  return e ? `<section class="enredo"><span class="enredo-cap">${esc(e.capitulo)}</span><h2>${esc(e.titulo)}</h2><p>${esc(e.linha)}</p></section>` : "";
 }
 /** A grande decisão da vez e o resultado da última escolhida. */
 let decisaoTomada: { titulo: string; texto: string } | undefined;

@@ -3353,12 +3353,13 @@ export function metasDaTemporada(pacote: PacoteDados, s: Save): MetasTemporada |
   const posAtual = ult?.posicao ?? Math.max(1, Math.round(20 - (forca - 60) / 2));
   const ofertas: MetaTemp[] = [];
   const add = (m: Omit<MetaTemp, "id">) => ofertas.push({ id: `${m.tipo}-${m.alvo}`, ...m });
-  if (ofensivo) add({ tipo: "gols", alvo: Math.max(3, Math.round(golsBase * 1.15 + 2)), texto: "" });
-  add({ tipo: "assist", alvo: Math.max(2, Math.round(assBase * 1.15 + 1)), texto: "" });
+  if (ofensivo) add({ tipo: "gols", alvo: Math.max(3, Math.round(golsBase * 1.05 + 2)), texto: "" });
+  add({ tipo: "assist", alvo: Math.max(2, Math.round(assBase * 1.05 + 1)), texto: "" });
   add({ tipo: "titular", alvo: Math.min(34, Math.max(12, (ult?.jogos ?? 15) + 4)), texto: "" });
   add({ tipo: "nota", alvo: Math.min(8, Math.round(((ult?.nota ?? 6.6) + 0.2) * 10) / 10), texto: "" });
-  add({ tipo: "posicao", alvo: Math.max(1, Math.min(18, posAtual - 2)), texto: "" });
-  if (forca >= 76 || posAtual <= 3) add({ tipo: "titulo", alvo: 1, texto: "", dificil: true });
+  const querTitulo = forca >= 76 || posAtual <= 3;
+  if (!querTitulo || posAtual > 4) add({ tipo: "posicao", alvo: Math.max(2, Math.min(18, posAtual - 2)), texto: "" });
+  if (querTitulo) add({ tipo: "titulo", alvo: 1, texto: "", dificil: true });
   if (o >= 74 && j.idade >= 18) add({ tipo: "selecao", alvo: 1, texto: "", dificil: (c.selecao?.convocacoes ?? 0) === 0 });
   for (const m of ofertas) m.texto = textoMeta(m, infoLiga(c.ligaId).curto);
   c.metasTemp = { t: c.temporada, ofertas, escolhidas: [], convIni: c.selecao?.convocacoes ?? 0 };
@@ -3540,4 +3541,35 @@ function consequenciaDilema(pacote: PacoteDados, s: Save, x: Consequencia, event
     case "vestiario:capitao": c.moral = clamp(c.moral - 4, 0, 100); dizer(false, "A amizade esfriou", "Seu amigo do elenco mal fala com você desde a briga. O vestiário percebeu."); break;
     case "vestiario:amigo": if (rng.chance(0.5)) { c.relTecnico = clamp(c.relTecnico - 6, 0, 100); dizer(false, "O capitão não esqueceu", "Nas conversas com a comissão, o capitão deixou claro que você escolheu um lado."); } else { c.moral = clamp(c.moral + 5, 0, 100); dizer(true, "O vestiário ficou do seu lado", "Com o tempo, o grupo deu razão a você e ao seu amigo. Até o capitão pediu desculpas."); } break;
   }
+}
+
+// ------------------------------------------------------------------ enredo da temporada
+export interface Enredo { capitulo: string; titulo: string; linha: string }
+/** A história da temporada, em uma manchete que muda com ela: a premissa no começo, a briga do meio e a reta final. */
+export function enredoDaTemporada(pacote: PacoteDados, s: Save): Enredo | undefined {
+  const c = s.carreira, j = s.jogador;
+  if (c.fase || c.encerrada || c.mercado?.semClube) return undefined;
+  const liga = infoLiga(c.ligaId), clube = infoClube(pacote, c.clubeId)?.nome ?? "clube", ano = ANO_INICIAL + c.temporada;
+  const total = nRodadas(c), feitas = Math.max(0, c.semana - SEMANAS_PRE), faltam = total - feitas;
+  const tab = ordenar(c.tabela), pos = tab.findIndex((t) => t.clube === c.clubeId) + 1, eu = tab[pos - 1];
+  const nome = (id?: string) => (id ? infoClube(pacote, id)?.nome ?? id : "");
+  const prox = jogoDaSemana(s), ex = prox && c.historico.some((h) => h.clubeId === prox.adversario && !h.fase) && prox.adversario !== c.clubeId;
+  const capitulo = `Temporada ${ano}`;
+  // reencontro e clássico da semana sobem para a manchete
+  if (ex) return { capitulo, titulo: `Reencontro: ${j.apelido} contra o ${nome(prox!.adversario)}`, linha: "Primeira vez diante do ex-clube. A torcida de lá lembra de você, para o bem ou para o mal." };
+  if (c.formacao) return { capitulo, titulo: `Na base do ${clube}`, linha: `${j.idade} anos, sonhando com o profissional. Cada jogo da base é uma vitrine.` };
+  if (feitas <= 2) {
+    const estreia = c.chegadaClube === c.temporada, copa = !!c.copas?.COP?.clubes.includes(idSelecao(j.nacionalidade));
+    return { capitulo, titulo: estreia ? `Primeiro ano no ${clube}` : copa ? `Ano de Copa do Mundo` : `${c.temporada - (c.chegadaClube ?? c.temporada) + 1}º ano no ${clube}`,
+      linha: estreia ? "Clube novo, cidade nova, vestiário novo. Os primeiros jogos dizem muito." : copa ? "Quem brilhar na temporada vai para a Copa no fim do ano." : `${liga.curto} começando. A torcida espera mais do que no ano passado.` };
+  }
+  if (!eu) return undefined;
+  const lider = tab[0], vice = tab[1], gapLider = lider.pts - eu.pts, n = tab.length, zona = n - 4;
+  const finalTxt = faltam <= 10 ? `Faltam ${faltam} rodada${faltam === 1 ? "" : "s"}.` : `${feitas} rodadas jogadas.`;
+  if (pos === 1) return { capitulo, titulo: faltam <= 10 ? "Reta final: o título está nas suas mãos" : "Na liderança", linha: `${eu.pts - (vice?.pts ?? 0)} ponto${eu.pts - (vice?.pts ?? 0) === 1 ? "" : "s"} à frente do ${nome(vice?.clube)}. ${finalTxt}` };
+  if (gapLider <= 6 && pos <= 4) return { capitulo, titulo: "Caça ao líder", linha: `${pos}º lugar, ${gapLider} ponto${gapLider === 1 ? "" : "s"} atrás do ${nome(lider.clube)}. ${finalTxt}` };
+  if (pos > zona) { const salvo = tab[zona - 1]; return { capitulo, titulo: "Luta contra o rebaixamento", linha: `${pos}º lugar, ${salvo.pts - eu.pts} ponto${salvo.pts - eu.pts === 1 ? "" : "s"} do ${nome(salvo.clube)}, o primeiro fora da zona. ${finalTxt}` }; }
+  if (pos <= 6) return { capitulo, titulo: "Na briga pela vaga continental", linha: `${pos}º lugar na ${liga.curto}. ${finalTxt}` };
+  const art = c.stats.gols;
+  return { capitulo, titulo: art >= 8 ? `Temporada de ${art} gols` : "Meio da tabela", linha: `${pos}º lugar na ${liga.curto}. ${finalTxt}` };
 }
