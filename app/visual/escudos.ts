@@ -242,6 +242,12 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
   }
   // Feyenorde: bola preta e, dentro dela, uma bola dividida ao meio, metade vermelha e metade branca
   if (chave === "NL-FEY") return `<circle cx="13" cy="15" r="12.4" fill="#0A0A0A"/><circle cx="13" cy="15" r="9.4" fill="#FFFFFF"/><path d="M13 5.6 A9.4 9.4 0 0 0 13 24.4 Z" fill="${c1 || "#E30613"}"/><circle cx="13" cy="15" r="9.4" fill="none" stroke="#FFFFFF" stroke-width=".4"/>`;
+  // Lusa do Canindé: fundo branco com uma cruz verde e o contorno vermelho
+  if (chave === "D-PORTUGSP") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
+    return `<path d="${E}" fill="#FFFFFF"/><path d="M10.6 5 H15.4 V11.4 H21.6 V16.2 H15.4 V24.4 H10.6 V16.2 H4.4 V11.4 H10.6 Z" fill="${c2r || "#00843D"}" stroke="${TINTA}" stroke-width=".35" stroke-linejoin="round"/>`
+      + `<path d="${E}" fill="none" stroke="${c1 || "#E2231A"}" stroke-width="${borda * 1.1}" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
