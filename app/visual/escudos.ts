@@ -450,6 +450,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     const espada = `<g fill="#FFFFFF" stroke="${TINTA}" stroke-width=".35" stroke-linejoin="round"><rect x="12.3" y="7.4" width="1.4" height="3.2" rx=".4"/><circle cx="13" cy="7.2" r=".9"/><rect x="8.6" y="10.4" width="8.8" height="1.4" rx=".6"/><path d="M12.1 11.8 H13.9 V23.6 L13 26.4 L12.1 23.6 Z"/></g>`;
     return `<path d="${E}" fill="${vm}"/>${mais(6.4, 5.4)}${mais(13, 3.8)}${mais(19.6, 5.4)}${espada}<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Sassuolo Neroverde: embaixo e no canto de cima à direita, listras pretas e verdes; no meio, uma faixa verde com o nome;
+  // no canto de cima à esquerda, branco com dois girassóis brancos (contornados)
+  if (chave === "IT-SAS") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", vd = "#00A752";
+    const listras = (x0: number, x1: number, y0: number, y1: number) => { const n = Math.round((x1 - x0) / 2.4); const w = (x1 - x0) / n; return Array.from({ length: n }, (_, k) => `<rect x="${(x0 + k * w).toFixed(2)}" y="${y0}" width="${(w + .03).toFixed(2)}" height="${y1 - y0}" fill="${k % 2 ? vd : "#0A0A0A"}"/>`).join(""); };
+    const girassol = (x: number, y: number, r: number) => `<g fill="#FFFFFF" stroke="#7A7A7A" stroke-width=".25">${Array.from({ length: 10 }, (_, i) => { const g = i * 36; return `<ellipse cx="${x}" cy="${y - r * .78}" rx="${r * .26}" ry="${r * .5}" transform="rotate(${g} ${x} ${y})"/>`; }).join("")}<circle cx="${x}" cy="${y}" r="${r * .42}" stroke="#5A5A5A"/></g><circle cx="${x}" cy="${y}" r="${r * .2}" fill="none" stroke="#9A9A9A" stroke-width=".2"/>`;
+    return `<defs><clipPath id="escSAS"><path d="${E}"/></clipPath></defs><g clip-path="url(#escSAS)">${listras(0, 26, 15.6, 30)}<rect x="0" y="0" width="13" height="11.6" fill="#FFFFFF"/>${listras(13, 26, 0, 11.6)}`
+      + `<rect x="0" y="11.2" width="26" height="4.6" fill="${vd}" stroke="${TINTA}" stroke-width=".35"/></g>`
+      + `${girassol(5.2, 5.4, 2.1)}${girassol(9.6, 8.4, 1.8)}`
+      + `<text x="13" y="14.75" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.5" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF">SASSUOLO</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
