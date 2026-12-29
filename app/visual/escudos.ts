@@ -110,10 +110,10 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<defs><clipPath id="escBET"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escBET)">${[0, 2, 4, 6].map((k) => `<rect x="${(k * 26 / 7).toFixed(2)}" y="0" width="${(26 / 7).toFixed(2)}" height="30" fill="${v}"/>`).join("")}</g>`
       + `<circle cx="13" cy="15.6" r="8" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".7"/><g transform="translate(13 15.6) scale(.8) translate(-13 -15.2)">${ramoOliveira()}</g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
-  // Boca Juniores: escudo azul com uma faixa amarela na diagonal
+  // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
-    return `<defs><clipPath id="escBOC"><path d="${E}"/></clipPath></defs><path d="${E}" fill="${c1 || "#0033A0"}"/><g clip-path="url(#escBOC)"><path d="M-2 5.4 L3.4 0 L29 25.6 L23.6 31 Z" fill="${c2r || "#FFD700"}"/></g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+    return `<defs><clipPath id="escBOC"><path d="${E}"/></clipPath></defs><path d="${E}" fill="${c1 || "#0033A0"}"/><g clip-path="url(#escBOC)"><rect x="0" y="11.6" width="26" height="6.4" fill="${c2r || "#FFD700"}"/></g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
   if (chave.endsWith("|base")) chave = chave.slice(0, -5);
   // seleção: a bandeira do país no lugar do escudo
