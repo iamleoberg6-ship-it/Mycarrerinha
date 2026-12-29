@@ -557,6 +557,11 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="22.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" font-size="19" fill="#0A0A0A" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round" paint-order="stroke">B</text>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
   }
+  // Hanôver 96: uma bola verde com um 96 preto dentro
+  if (chave === "G2-H96") {
+    return `<circle cx="13" cy="15" r="12" fill="#00873E" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`
+      + `<text x="13" y="20.2" text-anchor="middle" font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" font-size="14" fill="#0A0A0A">96</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
