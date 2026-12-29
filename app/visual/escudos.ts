@@ -462,6 +462,14 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="14.75" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.5" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF">SASSUOLO</text>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Parmesão: escudo dividido ao meio; à esquerda, branco com uma cruz preta; à direita, listras amarelas e azuis
+  if (chave === "IT-PAR") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
+    const listras = Array.from({ length: 5 }, (_, k) => `<rect x="${(13 + k * 2.6).toFixed(2)}" y="0" width="2.64" height="30" fill="${k % 2 ? "#1B4E9B" : "#F2C200"}"/>`).join("");
+    return `<defs><clipPath id="escPAR"><path d="${E}"/></clipPath></defs><g clip-path="url(#escPAR)"><rect width="13" height="30" fill="#FFFFFF"/>${listras}</g>`
+      + `<path d="M6 5 H8 V10.4 H11.2 V12.4 H8 V22 H6 V12.4 H2.8 V10.4 H6 Z" fill="#0A0A0A"/><path d="M13 1 V28.6" stroke="${TINTA}" stroke-width=".5"/>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
