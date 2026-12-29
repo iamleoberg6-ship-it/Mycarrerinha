@@ -390,6 +390,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="${I}" fill="#F2C200" stroke="${TINTA}" stroke-width=".45"/>${cobra(14.2)}${cobra(17.4)}${cobra(20.6)}`
       + `<path d="${E}" fill="none" stroke="${vm}" stroke-width="${borda * 1.1}" stroke-linejoin="round"/>`;
   }
+  // Mônaco Principesco: escudo magrinho listrado de vermelho e branco, com uma coroa amarela em cima
+  if (chave === "FR-ASM") {
+    const vm = c1 || "#E31B23", E = "M6 9.2 H20 V17.6 Q20 25 13 29 Q6 25 6 17.6 Z";
+    const listras = Array.from({ length: 5 }, (_, k) => `<rect x="${(6 + k * 2.8).toFixed(2)}" y="9" width="2.85" height="21" fill="${k % 2 ? "#FFFFFF" : vm}"/>`).join("");
+    const coroa = `<g fill="#F2C200" stroke="#6B4E12" stroke-width=".4" stroke-linejoin="round"><path d="M7.2 8 L6.4 3.4 L9.4 5.4 L13 1.6 L16.6 5.4 L19.6 3.4 L18.8 8 Z"/><rect x="7" y="7.4" width="12" height="1.4" rx=".4"/><circle cx="6.4" cy="3.2" r=".6"/><circle cx="13" cy="1.5" r=".7"/><circle cx="19.6" cy="3.2" r=".6"/></g><circle cx="13" cy="5.8" r=".55" fill="#D7172F"/>`;
+    return `${coroa}<defs><clipPath id="escASM"><path d="${E}"/></clipPath></defs><g clip-path="url(#escASM)">${listras}</g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
