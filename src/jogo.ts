@@ -374,6 +374,7 @@ export function sincronizar(pacote: PacoteDados, s: Save) {
   carregarJogosReais(pacote, c.jogosReais);
   encaixarFamiliaNoMundo(pacote, s);
   mudancaDeDivisao(pacote, s);
+  repararTabela(pacote, s);
   if (c.tecnicoClube !== c.clubeId && !c.fase) {
     const t = tecnicoDoClube(pacote, idClube(c.clubeId));
     c.tecnico = t ? { ...t } : tecnicoLivrePara(pacote, idClube(c.clubeId), `${c.temporada}-chegada`); c.tecnicoClube = c.clubeId; c.resultadosClube = [];
@@ -397,6 +398,32 @@ export function sincronizar(pacote: PacoteDados, s: Save) {
   }
 }
 /** Acesso ou rebaixamento: o clube do jogador mudou de divisão no mundo, e a carreira vai junto (tabela e calendário novos). */
+/** Saves que pegaram o defeito antigo (a liga mudava ao reabrir e a tabela zerava no meio da temporada): refaz as rodadas
+ *  perdidas. Os jogos do seu time voltam com o placar que ficou guardado; os outros são simulados, sempre do mesmo jeito. */
+export function repararTabela(pacote: PacoteDados, s: Save): number {
+  const c = s.carreira;
+  if (c.fase || !c.tabela?.length || !c.placaresRodada) return 0;
+  const meu = c.tabela.find((t) => t.clube === c.clubeId);
+  const nRod = rodadasDaLiga(c.ordem.length).length;
+  // só rodadas que já passaram nesta temporada e existem nesta liga
+  const feitas = Object.keys(c.placaresRodada).map(Number).filter((r) => r >= 0 && r < nRod && r < c.semana - SEMANAS_PRE + 1).sort((x, y) => x - y);
+  if (!meu || feitas.length <= meu.j) return 0;
+  // só quando a tabela inteira foi zerada junto (todos com os mesmos jogos a menos), não numa troca de liga no meio do ano
+  if (c.tabela.some((t) => t.j > meu.j + 1)) return 0;
+  const faltam = feitas.slice(0, feitas.length - meu.j);
+  const l = mundo(pacote).liga[infoLiga(c.ligaId).id], forca = (id: string) => l?.clubes.find((x) => x.id === id)?.forca ?? 50;
+  const rng = new RNG(`${s.semente}|reparo-tabela|${c.temporada}`), formas = new Map(c.tabela.map((t) => [t.clube, t.f]));
+  let n = 0;
+  for (const r of faltam) for (const g of jogosDaRodada(c, r)) {
+    const tc = c.tabela.find((t) => t.clube === g.casa), tf = c.tabela.find((t) => t.clube === g.fora);
+    if (!tc || !tf) continue;
+    const meuJogo = g.casa === c.clubeId || g.fora === c.clubeId, p = c.placaresRodada[r];
+    const [a, b] = meuJogo && p ? (g.casa === c.clubeId ? p : [p[1], p[0]]) : simularPlacar(rng, forca(g.casa), forca(g.fora));
+    registrar(tc, a, b); registrar(tf, b, a); n++;
+  }
+  for (const t of c.tabela) t.f = formas.get(t.clube); // a forma é a dos últimos jogos, que já estava certa
+  return n;
+}
 function mudancaDeDivisao(pacote: PacoteDados, s: Save) {
   const c = s.carreira, w = mundo(pacote), id = idClube(c.clubeId), nova = w.info[id]?.ligaId;
   if (c.fase) return;
@@ -409,7 +436,9 @@ function mudancaDeDivisao(pacote: PacoteDados, s: Save) {
     const difere = c.ordem.length !== ids.size || !c.ordem.every((x) => ids.has(idClube(x))) || !tabelaOk;
     // no meio da temporada a tabela do save vale: o mundo se ajusta a ela (não zera os jogos já feitos)
     const jogou = c.semana > 0 && (c.tabela ?? []).some((t) => t.j > 0) && (c.tabela ?? []).length === c.ordem.length && c.tabela.every((t) => c.ordem.includes(t.clube));
-    if (difere && !(jogou && alinharLigaAoSave(pacote, atual.id, c.ordem.map(idClube)))) { c.ordem = la.clubes.map((x) => x.id); c.tabela = novaTabela(la); }
+    // com a temporada andando, nunca zera: se o mundo não conseguir se ajustar, a tabela e o calendário do save continuam valendo
+    if (difere && !jogou) { c.ordem = la.clubes.map((x) => x.id); c.tabela = novaTabela(la); }
+    else if (difere) alinharLigaAoSave(pacote, atual.id, c.ordem.map(idClube));
   }
   if (!nova || !w.clube[id] || !w.liga[nova] || infoLiga(nova).amador || nova === atual.id) return;
   if (c.mercado?.semClube) return;

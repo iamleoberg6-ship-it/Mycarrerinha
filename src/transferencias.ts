@@ -607,6 +607,7 @@ export function mudarDeClube(pacote: PacoteDados, s: Save, destino: Clube, tipo:
     const l = w.liga[destino.ligaId], rng = new RNG(`${s.semente}|tabela|${c.temporada}|${destino.ligaId}`);
     c.ordem = ordemFixa ?? embaralhar(rng, l.clubes.map((x) => x.id));
     c.tabela = tabelaAteAgora(rng, l, c);
+    c.placaresRodada = {}; // os placares da rodada eram do clube antigo, em outra liga
   }
   c.relTecnico = clamp(45 + c.fama / 5, 0, 100); c.torcida = 50;
   if (!c.formacao || c.fase === "varzea" || c.fase === "colegial" || c.fase === "universidade") c.escolhaNumero = "chegada"; // clube novo: escolhe a camisa

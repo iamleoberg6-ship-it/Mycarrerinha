@@ -2451,3 +2451,19 @@ teste("Mundo comentando: três jornais dão nota perto da do jogo e boato de mer
   assert.ok(notas > 20, `jornais: ${notas}`);
   assert.ok(boatos >= 1 && confirmados <= boatos, `boatos ${boatos}, confirmados ${confirmados}`);
 });
+teste("Tabela zerada no meio da temporada (defeito antigo): ao abrir, as rodadas perdidas voltam com os placares guardados", () => {
+  const r = criarJogador({ nome: "Teste Reparo", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "reparo-t" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "reparo-t");
+  while (s.carreira.formacao || s.carreira.temporada < 2) semanaAutomatica(pacote, s);
+  while (s.carreira.semana < jogoMod.SEMANAS_PRE + 16) semanaAutomatica(pacote, s);
+  const c = s.carreira, meu = () => c.tabela.find((t) => t.clube === c.clubeId)!;
+  const certo = { ...meu() }, jogos = meu().j;
+  assert.ok(jogos >= 14, `jogos ${jogos}`);
+  for (const t of c.tabela) Object.assign(t, { j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0 }); // o defeito: tudo zerado na rodada 0...
+  const feitas = Object.keys(c.placaresRodada!).length;
+  assert.equal(jogoMod.repararTabela(pacote, s) > 0, true);
+  assert.equal(meu().j, feitas); assert.equal(meu().pts, certo.pts, "os jogos do seu time voltam com o placar de verdade");
+  assert.ok(c.tabela.every((t) => Math.abs(t.j - feitas) <= 1));
+  assert.equal(jogoMod.repararTabela(pacote, s), 0, "não refaz duas vezes");
+});
