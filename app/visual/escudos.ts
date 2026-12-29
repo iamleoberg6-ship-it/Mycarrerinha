@@ -429,6 +429,13 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="M12.8 5.6 L14.6 6.2 M14.6 6.2 L15.4 5.6 M14.6 6.2 L15.3 6.9" fill="none" stroke="#D7172F" stroke-width=".3" stroke-linecap="round"/>`
       + `<path d="M5.6 25.4 Q4.4 26.6 3 26.4" fill="none" stroke="${TINTA}" stroke-width="1.2" stroke-linecap="round"/>`;
   }
+  // Locomotiva Grená: uma bola achatada grená com contorno branco e LOC em branco ocupando quase toda a largura
+  if (chave === "C-FER") {
+    const gr = c1 || "#8B1A1A";
+    return `<ellipse cx="13" cy="15" rx="12.4" ry="8.8" fill="${TINTA}"/><ellipse cx="13" cy="15" rx="11.6" ry="8" fill="${gr}" stroke="#FFFFFF" stroke-width="1"/>`
+      + `<ellipse cx="13" cy="15" rx="9.8" ry="6.4" fill="none" stroke="#FFFFFF" stroke-width=".35"/>`
+      + `<text x="13" y="18.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="10" textLength="17.6" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF">LOC</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
