@@ -357,6 +357,14 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<g clip-path="url(#escEIB)"><path d="M6.6 9.2 L19.4 28 M19.4 9.2 L6.6 28" stroke="#D7172F" stroke-width="1.8"/></g>`
       + `<path d="${tri}" fill="none" stroke="${TINTA}" stroke-width=".6" stroke-linejoin="round"/><path d="${faixa}" fill="${az}" stroke="${TINTA}" stroke-width=".4" stroke-linejoin="round"/>${bola}`;
   }
+  // Levantino: topo preto, listras nas cores do clube, uma faixa na diagonal com o nome; contorno dourado embaixo e preto em cima
+  if (chave === "ES-LEV") {
+    const E = "M1.4 1.4 H24.6 V14 Q24.6 23.8 13 28.6 Q1.4 23.8 1.4 14 Z", gr = c1 || "#B4053F", az = c2r || "#004F9F", ouro = "#D4A537";
+    const listras = Array.from({ length: 7 }, (_, k) => `<rect x="${(k * 26 / 7).toFixed(2)}" y="0" width="${(26 / 7 + .05).toFixed(2)}" height="30" fill="${k % 2 ? az : gr}"/>`).join("");
+    return `<defs><clipPath id="escLEV"><path d="${E}"/></clipPath></defs><g clip-path="url(#escLEV)">${listras}<rect x="0" y="0" width="26" height="6.2" fill="#0A0A0A"/><rect x="0" y="6.2" width="26" height=".5" fill="${ouro}"/>`
+      + `<g transform="rotate(-32 13 16.6)"><rect x="-4" y="14.4" width="34" height="4.4" fill="#FFFFFF" stroke="${ouro}" stroke-width=".4"/><text x="13" y="17.85" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.2" textLength="16.4" lengthAdjust="spacingAndGlyphs" fill="${gr}">${(nome ?? "Levantino").toUpperCase()}</text></g></g>`
+      + `<path d="${E}" fill="none" stroke="${ouro}" stroke-width="${borda}" stroke-linejoin="round"/><path d="M1.4 14 V1.4 H24.6 V14" fill="none" stroke="#0A0A0A" stroke-width="${borda}" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
