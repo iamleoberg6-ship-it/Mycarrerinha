@@ -945,6 +945,11 @@ dialog.dlg-celebra::backdrop { background: rgba(8,6,4,.86); }
 .hall-pos { font-family: var(--display); font-stretch: 72%; font-weight: 900; font-size: 22px; color: #E3B341; } .hall-pts { font-family: "IBM Plex Mono", monospace; font-weight: 700; }
 .leitura { margin: 6px 0 4px; padding: 7px 10px; border-left: 3px solid #6FB7E0; background: rgba(111,183,224,.1); font-size: 14px; color: #CFE6F5; }
 .lance-grande { margin: 4px 0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #E3B341; font-weight: 700; }
+.jornal-l { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linha); } .jornal-l:first-of-type { border-top: 0; }
+.jn { font-family: "IBM Plex Mono", monospace; font-size: 22px; text-align: center; } .jn.pos { color: var(--pos); } .jn.neg { color: var(--neg); }
+.jornal-l span, .post-l span { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--giz-2, #B9B0A0); } .jornal-l p, .post-l p { margin: 2px 0 0; font-family: var(--serifa, Georgia, serif); font-size: 15px; }
+.post-l { padding: 8px 0; border-top: 1px solid var(--linha); } .post-l:first-of-type { border-top: 0; }
+.reacao.canto { display: block; margin-top: 4px; color: #E3B341; font-style: italic; }
 
 /* ---------------- modo técnico ---------------- */
 .topo-clube { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; }

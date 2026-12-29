@@ -2438,3 +2438,16 @@ teste("Jogo ao vivo: ler o lance ajuda (a opção que o detalhe favorece rende m
   assert.ok(comLeitura >= 5, `houve leituras (${comLeitura})`);
   assert.ok(acertos < erros, `seguir a leitura dá nível melhor (menor é melhor): ${acertos} × ${erros}`);
 });
+teste("Mundo comentando: três jornais dão nota perto da do jogo e boato de mercado costuma virar proposta", () => {
+  const r = criarJogador({ nome: "Teste Mundo", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "bt" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "bt");
+  let notas = 0, boatos = 0, confirmados = 0;
+  for (let w = 0; w < SEMANAS_TEMPORADA * 6; w++) {
+    const res = semanaAutomatica(pacote, s) as { jornais?: { nota: number; frase: string; veiculo: string }[]; partida?: { nota: number }; eventos: string[] };
+    if (res.jornais && res.partida) { notas++; assert.equal(res.jornais.length, 3); for (const j of res.jornais) assert.ok(Math.abs(j.nota - res.partida.nota) <= 2 && j.frase.length > 5, JSON.stringify(j)); }
+    boatos += res.eventos.filter((e) => e.startsWith("📰 Boato")).length; confirmados += res.eventos.filter((e) => e.includes("boato era verdade")).length;
+  }
+  assert.ok(notas > 20, `jornais: ${notas}`);
+  assert.ok(boatos >= 1 && confirmados <= boatos, `boatos ${boatos}, confirmados ${confirmados}`);
+});

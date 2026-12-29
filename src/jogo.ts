@@ -1284,6 +1284,8 @@ export interface ResumoSemana {
   ovrAntes: number; ovrDepois: number; ganhos: [Atributo, number][]; moral: [number, number]; cansaco: [number, number]; fama: [number, number];
   dinheiro?: { salario: number; aluguel: number; gastos?: number }; eventos: string[]; posicaoTabela: number; fimDeTemporada?: ResumoTemporada;
   seguidores?: [number, number]; saldo?: [number, number]; relTecnico?: [number, number]; torcida?: [number, number];
+  /** as notas dos três jornais para o jogo de domingo e os posts da torcida que mais repercutiram */
+  jornais?: NotaJornal[]; posts?: { autor: string; texto: string; tom: number }[];
 }
 
 const POLEMICAS = [
@@ -1902,6 +1904,8 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
     ovrAntes, ovrDepois: ovr(j), ganhos, moral: [moral0, c.moral], cansaco: [cansaco0, c.cansaco], fama: [fama0, c.fama], dinheiro, eventos,
     seguidores: [segIni, c.seguidores], saldo: [saldoIni, s.casa.saldo], relTecnico: [relIni, c.relTecnico], torcida: [torcIni, c.torcida ?? 50],
     posicaoTabela: posicaoNaTabela(fim ? s.carreira.historico.at(-1)!.posicao : undefined, s), fimDeTemporada: fim,
+    ...(resumoPartida && notasDosJornais(s, resumoPartida) ? { jornais: notasDosJornais(s, resumoPartida) } : {}),
+    ...((midiaDe(s).feed ?? []).length && (resumoPartida?.minutos ?? 0) > 0 ? { posts: midiaDe(s).feed.slice(0, 2).map((x) => ({ autor: `${x.autor} ${x.arroba.startsWith("@") ? x.arroba : "@" + x.arroba}`, texto: x.texto, tom: Number(x.tom) })) } : {}),
   };
 }
 
@@ -3620,4 +3624,27 @@ export function entradaHall(pacote: PacoteDados, s: Save): EntradaHall | undefin
     clube: d.casa ? infoClube(pacote, d.casa.clubeId)?.nome ?? "" : "", ...(d.casa ? { clubeId: d.casa.clubeId } : {}), jogos: t.jogos, gols: t.gols, assist: t.assist, titulos: t.titulos.length,
     bolas: premios.filter((p) => /^Bola de Ouro/.test(p)).length, pontos: d.pontos ?? 0, nivel: d.nivel.titulo,
     ...((s.jogador.aparencia as { rostoReal?: string } | undefined)?.rostoReal ? { rostoReal: (s.jogador.aparencia as { rostoReal?: string }).rostoReal } : {}), ...(d.casa?.camisa ? { camisa: true } : {}) };
+}
+
+// ------------------------------------------------------------------ notas dos jornais depois do jogo
+export interface NotaJornal { veiculo: string; nota: number; frase: string }
+const JORNAIS: { nome: string; ajuste: number; estilo: "seco" | "exigente" | "torcedor" }[] = [
+  { nome: "Placar do Dia", ajuste: 0, estilo: "seco" }, { nome: "Diário da Bola", ajuste: -0.5, estilo: "exigente" }, { nome: "Gazeta Torcedora", ajuste: 0.5, estilo: "torcedor" },
+];
+/** Três jornais dão nota e uma frase sobre a atuação (a nota do jogo, com o temperamento de cada redação). */
+export function notasDosJornais(s: Save, p: ResumoPartida): NotaJornal[] | undefined {
+  if (!p || p.minutos <= 0 || p.tipo === "base") return undefined;
+  const rng = rngDe(s, "jornais", p.nomeCasa, p.nomeFora), ap = s.jogador.apelido;
+  const venceu = p.golsCasa !== p.golsFora && ((p.golsCasa > p.golsFora) === (p.idCasa === s.carreira.clubeId));
+  return JORNAIS.map((j) => {
+    const n = Math.max(2, Math.min(10, Math.round((p.nota + j.ajuste + rng.normal(0, 0.35)) * 2) / 2));
+    const feito = p.gols >= 2 ? `${p.gols} gols` : p.gols === 1 ? "o gol" : p.assist ? "a assistência" : "";
+    const banda = n >= 8.5 ? 3 : n >= 7 ? 2 : n >= 5.5 ? 1 : 0;
+    const frases: Record<typeof j.estilo, string[][]> = {
+      seco: [[`Partida para esquecer.`, `Errou o que não podia.`], [`Discreto. ${p.minutos < 60 ? "Pouco tempo em campo." : "Faltou aparecer."}`, `Cumpriu tabela.`], [`Boa atuação${feito ? `, com ${feito}` : ""}.`, `Seguro e participativo.`], [`O melhor em campo${feito ? `: ${feito}` : ""}.`, `Decidiu o jogo.`]],
+      exigente: [[`${ap} precisa de muito mais.`, `Não pode jogar assim num clube desse tamanho.`], [`Abaixo do que se espera dele.`, `Pouco para quem ganha o que ele ganha.`], [`Bem${feito ? `, ${feito} salvou a noite` : ""}, mas ainda dá para mais.`, `Correto. Craque mesmo é outra coisa.`], [`Até nós temos que aplaudir.`, `Atuação de gente grande${feito ? `: ${feito}` : ""}.`]],
+      torcedor: [[`Dia ruim, acontece com todo mundo.`, `Vai dar a volta por cima.`], [`Lutou${venceu ? ", e o time venceu" : ""}. Merece mais minutos.`, `Esforçado, como sempre.`], [`Que jogador! ${feito ? `${feito[0].toUpperCase()}${feito.slice(1)} para a galera.` : "A torcida gosta."}`, `A torcida gosta do que viu.`], [`Monstro! ${ap} é nosso!`, `Atuação histórica${feito ? `, com ${feito}` : ""}.`]],
+    };
+    return { veiculo: j.nome, nota: n, frase: rng.pick(frases[j.estilo][banda]) };
+  });
 }

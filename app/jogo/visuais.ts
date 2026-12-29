@@ -40,6 +40,7 @@ const REGRAS: [RegExp, Cat][] = [
   [/Lesão|lesão|machuc|gripe|Gripe/, { ico: "🩹", tom: "ruim" }],
   [/vermelho|Expulso/, { ico: "🟥", tom: "ruim" }], [/amarelo/, { ico: "🟨", tom: "neutro" }],
   [/Saiu de campo|substituído/, { ico: "🔁", tom: "neutro" }],
+  [/^📰 Boato|boato era verdade/, { ico: "📰", tom: "neutro" }],
   [/Proposta|proposta|quer você|quer te/, { ico: "✉️", tom: "neutro" }],
   [/patrocínio|Patrocínio|Bônus|bônus|R\$/, { ico: "💰", tom: "neutro" }],
   [/Na agenda/, { ico: "📅", tom: "neutro" }], [/Duelo|rival/, { ico: "⚔️", tom: "neutro" }],

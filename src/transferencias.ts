@@ -59,6 +59,8 @@ export interface ClausulasContrato { multa: number; pctVenda: number; bonusGol: 
 export interface Transferencia { temporada: number; semana: number; de: string; para: string; tipo: TipoProposta; taxa: number }
 export interface DadosMercado {
   propostas: PropostaSave[];
+  /** boato que corre antes da janela: o clube que estaria de olho (e que costuma fazer a proposta quando a janela abre) */
+  boato?: { clubeId: string; ligaId: string; janela: number };
   transferencias: Transferencia[];
   emprestimo?: { origem: string; ligaOrigem: string; ordemOrigem: string[]; ate: number; fracao?: number; destino?: string; opcaoCompra?: number };
   /** pediu para ser negociado */
@@ -221,6 +223,7 @@ export function semanaDoMercado(pacote: PacoteDados, s: Save, rng: RNG, eventos:
   // agente livre: assina a qualquer momento (fora da janela também)
   if (m.semClube) { semanaSemClube(pacote, s, rng, eventos); return; }
   blindagem(pacote, s, rng, eventos);
+  boatos(pacote, s, rng, eventos);
   const jan = janelaAberta(c);
   if (!jan || j.idade < 18) return;  // na base, só o empréstimo (pedido ou sugerido) entra; o resto espera o contrato profissional
   const clube = w.clube[c.clubeId], l = ligaAtual(pacote, s);
@@ -309,19 +312,45 @@ export function semanaDoMercado(pacote: PacoteDados, s: Save, rng: RNG, eventos:
       noticia(s, "clube", "Proposta na mesa", `Depois do pedido de ${j.apelido}, o ${achou[0].clube.nome} fez uma proposta.`);
     }
   }
-  if (!rng.chance(chance)) return;
+  const bt = m.boato;
+  if (!(bt && c.semana === jan.ini) && !rng.chance(chance + (bt ? 0.3 : 0))) return;
   const golfoNaMesa = m.propostas.some((x) => x.ligaId === "KSA1");
   const cand = gerarPropostas(rng, perfil, w.ligas, c.fama).filter((p) => !m.propostas.some((x) => x.clubeId === p.clube.id) && golfoQuer(p, s))
     .filter((p, i, arr) => p.liga.id !== "KSA1" || (!golfoNaMesa && arr.findIndex((x) => x.liga.id === "KSA1") === i)); // um clube do Golfo por vez
+  // o boato se confirma: o clube de quem se falava faz a proposta primeiro
+  if (bt) {
+    const dele = cand.find((p) => p.clube.id === bt.clubeId) ?? gerarPropostas(rng, perfil, w.ligas.filter((x) => x.id === bt.ligaId), c.fama, true).find((p) => p.clube.id === bt.clubeId);
+    if (dele) { cand.splice(cand.indexOf(dele) >= 0 ? cand.indexOf(dele) : 0, cand.indexOf(dele) >= 0 ? 1 : 0); cand.unshift(dele); }
+  }
   for (const p of cand.slice(0, rng.chance(0.25) ? 2 : 1)) {
+    const confirmou = !!bt && p.clube.id === bt.clubeId;
+    if (confirmou) m.boato = undefined;
     const prop = paraSave(pacote, s, p);
     // clube rico que quer muito: paga a multa e acabou a conversa
     const mu = c.contrato?.multa;
     if (mu && prop.tipo === "transferencia" && prop.taxa >= mu * 0.6 && p.orcamento >= mu * 0.9 && rng.chance(0.35)) { prop.taxa = mu; prop.pagaMulta = true; }
     m.propostas.push(prop);
-    eventos.push(`Proposta nova: o ${p.clube.nome} (${infoLiga(p.liga.id).curto}) quer você.`);
+    eventos.push(confirmou ? `O boato era verdade: o ${p.clube.nome} (${infoLiga(p.liga.id).curto}) chegou com proposta.` : `Proposta nova: o ${p.clube.nome} (${infoLiga(p.liga.id).curto}) quer você.`);
     noticia(s, "clube", "Proposta na mesa", `O ${p.clube.nome} fez uma proposta por ${j.apelido}${prop.taxa ? `: ${curtoEur(prop.taxa)} ao ${clube.nome}` : ""}.`);
   }
+}
+
+/** Uma a três semanas antes da janela, a imprensa solta o nome de um clube interessado. Quando a janela abre, ele costuma vir. */
+function boatos(pacote: PacoteDados, s: Save, rng: RNG, eventos: string[]) {
+  const c = s.carreira, j = s.jogador, m = mercadoDe(c), w = mundo(pacote);
+  const prox = JANELAS.find((x) => x.ini > c.semana && x.ini - c.semana <= 3) ?? (SEMANAS_TEMPORADA - c.semana <= 3 && c.semana < SEMANAS_TEMPORADA ? JANELAS[0] : undefined);
+  // a janela acabou e o boato não virou proposta: some sem alarde
+  if (m.boato && !prox && !janelaAberta(c)) m.boato = undefined;
+  if (!prox || m.boato || c.formacao || j.idade < 18 || m.emprestimo || c.fase) return;
+  if (m.transferencias.some((t) => t.temporada === c.temporada && t.tipo !== "emprestimo")) return;
+  if (!rng.chance(0.22 + (m.listaTransferencia ? 0.25 : 0) + Math.min(0.2, c.fama / 400))) return;
+  const cand = gerarPropostas(rng, perfilDe(pacote, s), w.ligas, c.fama).filter((p) => p.clube.id !== c.clubeId && golfoQuer(p, s));
+  const p = cand[0];
+  if (!p) return;
+  m.boato = { clubeId: p.clube.id, ligaId: p.liga.id, janela: prox.ini };
+  const fonte = rng.pick(["Segundo apuração da imprensa", "Fontes próximas ao clube dizem que", "Nos bastidores, comenta-se que", "Um jornalista bem informado garante que"]);
+  eventos.push(`📰 Boato: o ${p.clube.nome} (${infoLiga(p.liga.id).curto}) estaria de olho em você.`);
+  noticia(s, "clube", "Boato de mercado", `${fonte} o ${p.clube.nome} acompanha ${j.apelido} e pode fazer uma proposta na ${prox.nome}.`);
 }
 
 /** O Golfo compra jogador pronto: a partir dos 24 anos, ou estrela. */

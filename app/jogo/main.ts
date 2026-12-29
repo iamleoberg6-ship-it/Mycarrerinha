@@ -2901,7 +2901,7 @@ function mostrarItem(item: ItemFila) {
     else if (item.cls === "contra") moverBola(0, 0, -0.18, false, zona);
     else if (!item.fim && !item.acrescimo && item.min > 0) moverBola(0, 0, 0, false, zona);
   }
-  adicionarLance(item.min, item.html ?? htmlGol(partida, item.gol!, item.meu, item.texto), item.gol ? "gol" : item.cls ?? "");
+  adicionarLance(item.min, (item.html ?? htmlGol(partida, item.gol!, item.meu, item.texto)) + (item.meu === "gol" ? cantoDaTorcida() : ""), item.gol ? "gol" : item.cls ?? "");
   if (item.gol && !item.meu) { const re = reacaoGol(item.gol); if (re) adicionarLance(item.min, re, "reacao"); }
   if (item.meu === "gol") abrirComemoracao(item.min);
   if (item.fim && !disputaFeita && precisaDisputa()) { disputaFeita = true; iniciarDisputa(); return; }
@@ -2958,6 +2958,16 @@ function reacaoDecisao(r: ResultadoDecisao, d: Decisao): string | undefined {
   return l ? `<span class="reacao">${esc(l[(d.min + d.situacao.length + r.nivel) % l.length])}</span>` : undefined;
 }
 /** Reação a um gol que não é do jogador (o do time, ou o sofrido em jogo grande). */
+/** Gol dele: a torcida canta o nome, o apelido que deu a ele ou a música (se já tiver). Fora de casa, só a torcida que viajou. */
+function cantoDaTorcida(): string {
+  if (!save || !partida || save.carreira.formacao || save.carreira.fase) return "";
+  const c = save.carreira, tv = c.torcidaViva?.[c.clubeId], ap = save.jogador.apelido, casa = partida.souCasa;
+  const n = (placar[0] + placar[1] + minutoAtual) % 4;
+  const linha = tv?.musica && n < 2 ? `A arquibancada canta: "${tv.musica.versos.slice(0, 2).join(", ")}…"`
+    : tv?.apelido && n < 3 ? `"${tv.apelido}! ${tv.apelido}!" ${casa ? "ecoa pelo estádio inteiro" : "grita o canto da torcida que viajou"}.`
+    : (c.torcida ?? 50) >= 70 ? `${casa ? "O estádio" : "A torcida visitante"} grita: "${ap}! ${ap}!"` : "";
+  return linha ? ` <span class="reacao canto">🎶 ${esc(linha)}</span>` : "";
+}
 function reacaoGol(lado: "casa" | "fora"): string | undefined {
   const p = partida!, meu = (lado === "casa") === p.souCasa, grande = (p.clima?.peso ?? 1) >= 1.25;
   if (!grande) return;
@@ -3271,6 +3281,8 @@ function mostrarResumo(r: ResumoSemana) {
   $("telaResumo").innerHTML = `<div class="resumo"><p class="rotulo">${esc(r.rotulo)}</p><h1>Resumo da semana</h1>${cartoesEventos(eventos, "premios")}${copaHtml}${partidaHtml}${fim}${ft && c.premiosLiga ? `<section class="painel">${premiosLigaHtml(save!)}</section>` : ""}${ft && c.premiosMundo ? `<section class="painel">${premiosMundoHtml(save!)}</section>` : ""}
     <div class="blocos-delta">${blocos}</div>
     ${r.dinheiro ? `<div class="res-dinheiro"><span>💵 Salário <b class="pos">+${dinheiroCurto(r.dinheiro.salario)}</b></span>${r.dinheiro.aluguel ? `<span>🏠 Aluguel <b class="neg">−${dinheiroCurto(r.dinheiro.aluguel)}</b></span>` : ""}${r.dinheiro.gastos ? `<span>🛒 Gastos <b class="neg">−${dinheiroCurto(r.dinheiro.gastos)}</b></span>` : ""}</div>` : ""}
+    ${r.jornais ? `<section class="painel jornais"><p class="rotulo">📰 A imprensa</p>${r.jornais.map((x) => `<div class="jornal-l"><b class="jn ${x.nota >= 7 ? "pos" : x.nota < 5.5 ? "neg" : ""}">${x.nota.toFixed(1)}</b><div><span>${esc(x.veiculo)}</span><p>${esc(x.frase)}</p></div></div>`).join("")}</section>` : ""}
+    ${r.posts?.length ? `<section class="painel posts-res"><p class="rotulo">📱 Nas redes</p>${r.posts.map((x) => `<div class="post-l"><span>${esc(x.autor)}</span><p>${esc(x.texto)}</p></div>`).join("")}</section>` : ""}
     ${evo}
     ${eventos.length ? cartoesEventos(eventos, "resto") : ""}
     </div><div class="rodape"><button class="botao grande" data-acao="proxima">Próxima semana</button></div>`;
