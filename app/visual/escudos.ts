@@ -192,6 +192,19 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="M1 21.4 H25 L24 23.4 L25 25.4 H1 L2 23.4 Z" fill="${vm}" stroke="#5A0A12" stroke-width=".35" stroke-linejoin="round"/>`
       + `<text x="13" y="24.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.2" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF">${(nome ?? "Sanderlande").toUpperCase()}</text>`;
   }
+  // Santanpton: uma bola de futebol com um cachecol listrado vermelho e branco e uma auréola de anjo em cima
+  if (chave === "EN-SOU") {
+    const vm = c1 || "#D71920", cx = 13, cy = 16.4, r = 8.6;
+    const gomos = `<path d="M13 12.6 L15.6 14.5 L14.6 17.5 H11.4 L10.4 14.5 Z" fill="#0A0A0A"/><path d="M13 12.6 V8.6 M15.6 14.5 L19.8 13.2 M14.6 17.5 L17 21 M11.4 17.5 L9 21 M10.4 14.5 L6.2 13.2" stroke="#0A0A0A" stroke-width=".55"/>`
+      + `<path d="M6.2 13.2 L5 10.6 M19.8 13.2 L21 10.6 M17 21 L19.2 22.4 M9 21 L6.8 22.4" stroke="#0A0A0A" stroke-width=".5"/><path d="M4.6 16.8 L5.8 19.6 L4.8 19.2 Z M21.4 16.8 L20.2 19.6 L21.2 19.2 Z" fill="#0A0A0A"/>`;
+    const listra = (x0: number, y0: number, x1: number, y1: number, w: number, n: number) => Array.from({ length: n }, (_, i) => { const t0 = i / n, t1 = (i + 1) / n; return `<path d="M${x0 + (x1 - x0) * t0} ${y0 + (y1 - y0) * t0} L${x0 + (x1 - x0) * t1} ${y0 + (y1 - y0) * t1}" stroke="${i % 2 ? "#FFFFFF" : vm}" stroke-width="${w}"/>`; }).join("");
+    const cachecol = `<path d="M5.2 20.4 Q13 25.4 20.8 20.4" fill="none" stroke="${TINTA}" stroke-width="3.4" stroke-linecap="round"/>`
+      + `<path d="M5.2 20.4 Q13 25.4 20.8 20.4" fill="none" stroke="${vm}" stroke-width="2.6" stroke-linecap="round"/>`
+      + `<path d="M5.2 20.4 Q13 25.4 20.8 20.4" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-dasharray="1.6 1.6"/>`
+      + `<g><path d="M16.4 22.2 L19.4 28.2" stroke="${TINTA}" stroke-width="3.2" stroke-linecap="round"/>${listra(16.4, 22.2, 19.4, 28.2, 2.4, 5)}<path d="M18.2 28.6 L18.6 29.6 M19.2 28.4 L19.8 29.4 M20.2 28 L20.8 28.8" stroke="${vm}" stroke-width=".4"/></g>`;
+    const aureola = `<ellipse cx="13" cy="4.6" rx="6.2" ry="1.7" fill="none" stroke="#0A0A0A" stroke-width="1.7"/><ellipse cx="13" cy="4.6" rx="6.2" ry="1.7" fill="none" stroke="#F2C200" stroke-width="1.1"/>`;
+    return `${aureola}<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><g transform="translate(0 1.2)">${gomos}</g>${cachecol}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
