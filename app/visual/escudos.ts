@@ -345,6 +345,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<rect x="${x0}" y="${y0}" width="${m}" height="${L}" fill="#D7172F"/>${cruz}<rect x="${x0 + m}" y="${y0}" width="${m}" height="${L}" fill="#1E8A3E"/>${xs}`
       + `<rect x="${x0}" y="${y0}" width="${L}" height="${L}" fill="none" stroke="#FFFFFF" stroke-width=".6"/>${bola}`;
   }
+  // Eibarra: triângulo branco fino de cabeça para baixo com um X vermelho, uma faixa azul acompanhando a lateral direita e uma bola dourada em cima
+  if (chave === "ES-EIB") {
+    const az = c1 || "#003DA5", T0 = [6.6, 9.2], T1 = [19.4, 9.2], T2 = [13, 29];
+    const tri = `M${T0[0]} ${T0[1]} H${T1[0]} L${T2[0]} ${T2[1]} Z`;
+    const faixa = `M${T1[0]} ${T1[1]} L${T1[0] + 2.2} ${T1[1]} L${T2[0] + .9} ${T2[1] - .2} L${T2[0]} ${T2[1]} Z`;
+    const bx = 13, by = 5.4, br = 3.6;
+    const bola = `<circle cx="${bx}" cy="${by}" r="${br}" fill="#E2B53A" stroke="#6B4E12" stroke-width=".45"/><path d="M${bx} ${by - 1.2} L${bx + 1.15} ${by - .4} L${bx + .7} ${by + 1} H${bx - .7} L${bx - 1.15} ${by - .4} Z" fill="#8A6414"/>`
+      + `<path d="M${bx} ${by - 1.2} V${by - br} M${bx + 1.15} ${by - .4} L${bx + br} ${by - 1.1} M${bx + .7} ${by + 1} L${bx + 2} ${by + 2.9} M${bx - .7} ${by + 1} L${bx - 2} ${by + 2.9} M${bx - 1.15} ${by - .4} L${bx - br} ${by - 1.1}" stroke="#6B4E12" stroke-width=".35"/>`;
+    return `<defs><clipPath id="escEIB"><path d="${tri}"/></clipPath></defs><path d="${tri}" fill="#FFFFFF"/>`
+      + `<g clip-path="url(#escEIB)"><path d="M6.6 9.2 L19.4 28 M19.4 9.2 L6.6 28" stroke="#D7172F" stroke-width="1.8"/></g>`
+      + `<path d="${tri}" fill="none" stroke="${TINTA}" stroke-width=".6" stroke-linejoin="round"/><path d="${faixa}" fill="${az}" stroke="${TINTA}" stroke-width=".4" stroke-linejoin="round"/>${bola}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
