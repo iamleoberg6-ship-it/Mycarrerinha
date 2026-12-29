@@ -238,11 +238,6 @@ function relogioDe(s: Save) {
   return r?.tipo === "relogio" ? { pulseira: r.pulseira, mostrador: r.mostrador } : null;
 }
 function corpoDe(s: Save, traje: "jogo" | "casual", clubeId?: string): string {
-  // rosto realista: o retrato com a camisa do clube pintada no lugar do boneco de corpo inteiro (desenho com foto destoa)
-  if ((s.jogador.aparencia as Partial<Aparencia> | undefined)?.rostoReal) {
-    const id = clubeId ?? s.carreira.clubeId, [a, b] = cores(id);
-    return svgFoto({ aparencia: apDe(s), traje: traje === "jogo" ? "jogo" : "social", ...(traje === "jogo" ? { camisa: { cor1: a.toUpperCase() === "#FFFFFF" ? "#F4F4F2" : a, cor2: b ?? "#111111", estilo: estiloDoClube(id), fonte: id }, escudo: escudoNoPeito(id) } : {}) });
-  }
   return svgCorpo({ aparencia: s.jogador.aparencia ? apDe(s) : null, visual: visualDe(s.jogador), alturaCm: s.jogador.alturaCm, traje, kit: kitDe(s, clubeId), relogio: relogioDe(s) });
 }
 function capaDe(s: Save, edicao: number, clube: string, regional: boolean): string {
