@@ -380,6 +380,16 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     const xadrez = `<g transform="rotate(45 ${cx} ${cy})"><rect x="${cx - q}" y="${cy - q}" width="${q}" height="${q}" fill="#0A0A0A"/><rect x="${cx}" y="${cy - q}" width="${q}" height="${q}" fill="#FFFFFF"/><rect x="${cx - q}" y="${cy}" width="${q}" height="${q}" fill="#FFFFFF"/><rect x="${cx}" y="${cy}" width="${q}" height="${q}" fill="#0A0A0A"/><rect x="${cx - q}" y="${cy - q}" width="${2 * q}" height="${2 * q}" fill="none" stroke="${TINTA}" stroke-width=".35"/></g>`;
     return `<rect x="1.6" y="2.6" width="22.8" height="22.8" rx="1.2" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.8}"/><path d="${los(10.6)}" fill="${az}" stroke="${TINTA}" stroke-width=".45" stroke-linejoin="round" transform="translate(0 -1)"/><g transform="translate(0 -1)">${xadrez}</g>`;
   }
+  // Estugarda: escudo branco com contorno vermelho, 1893 em vermelho em cima e, embaixo, um escudinho amarelo
+  // acompanhando o formato, com três cobras pretas bem finas
+  if (chave === "DE-VFB") {
+    const E = "M1.6 1.6 H24.4 V14 Q24.4 23.6 13 28.4 Q1.6 23.6 1.6 14 Z", vm = c2r && c2r !== "#FFFFFF" ? c2r : "#E32219";
+    const I = "M5.2 11.4 H20.8 V15.6 Q20.8 22 13 25.4 Q5.2 22 5.2 15.6 Z";
+    const cobra = (y: number) => `<path d="M7.2 ${y} q1.1 -1.2 2.2 0 t2.2 0 t2.2 0 t2.2 0 t1.6 -.4" fill="none" stroke="#0A0A0A" stroke-width=".6" stroke-linecap="round"/><ellipse cx="18.3" cy="${y - .45}" rx="1" ry=".62" fill="#0A0A0A"/><path d="M19.2 ${y - .45} l.7 -.25 M19.2 ${y - .45} l.7 .25" stroke="#D7172F" stroke-width=".18"/>`;
+    return `<path d="${E}" fill="#FFFFFF"/><text x="13" y="8.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="5.6" letter-spacing=".3" fill="${vm}">1893</text>`
+      + `<path d="${I}" fill="#F2C200" stroke="${TINTA}" stroke-width=".45"/>${cobra(14.2)}${cobra(17.4)}${cobra(20.6)}`
+      + `<path d="${E}" fill="none" stroke="${vm}" stroke-width="${borda * 1.1}" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
