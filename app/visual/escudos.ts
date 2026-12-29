@@ -112,6 +112,11 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<path d="${TRI}" fill="${v}" stroke="${TINTA}" stroke-width="${borda * 0.8}" stroke-linejoin="round"/><circle cx="13" cy="15.4" r="5.6" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".5"/>`
       + `<g transform="translate(13 15.4) scale(.56) translate(-13 -15.2)">${ramoOliveira()}</g>${coroa}`;
   }
+  // River Prata: o mesmo formato do Boca, branco com a faixa vermelha na diagonal
+  if (chave === "AR-RIV") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
+    return `<defs><clipPath id="escRIV"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escRIV)"><path d="M-2 5.4 L3.4 0 L29 25.6 L23.6 31 Z" fill="#D7172F"/></g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
