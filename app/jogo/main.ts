@@ -703,9 +703,8 @@ function calendarioHtml(s: Save): string {
     if (!g) { cel.push(`<div class="cal-r folga"><small>${r + 1}</small><b>—</b></div>`); continue; }
     const casa = g.casa === c.clubeId, adv = casa ? g.fora : g.casa, info = infoClube(pacote, adv), p = pl[r], cl = ehClassico(pacote, c.clubeId, adv);
     const res = p ? (p[0] > p[1] ? "v" : p[0] === p[1] ? "e" : "d") : r < atual ? "x" : "";
-    const [k1, k2] = info?.cores ?? ["#555", "#FFF"];
     cel.push(`<div class="cal-r ${res}${r === atual ? " agora" : ""}${cl ? " classico" : ""}" title="Rodada ${r + 1} · ${casa ? "em casa" : "fora"} contra ${esc(info?.nome ?? "")}${p ? ` · ${p[0]}×${p[1]}` : ""}"><small>${r + 1}${cl ? " 🔥" : ""}</small>
-      <span class="cal-esc" style="background:linear-gradient(135deg,${k1} 55%,${k2} 55%)"></span><b>${p ? `${p[0]}-${p[1]}` : esc((info?.nome ?? "").replace(/^(CR|SE|SC|EC|FC|CA)\s+/i, "").slice(0, 3).toUpperCase())}</b><i>${casa ? "🏠" : "✈️"}</i></div>`);
+      <span class="cal-esc real">${escudo(adv)}</span><b>${p ? `${p[0]}-${p[1]}` : esc((info?.nome ?? "").replace(/^(CR|SE|SC|EC|FC|CA)\s+/i, "").slice(0, 3).toUpperCase())}</b><i>${casa ? "🏠" : "✈️"}</i></div>`);
   }
   const v = Object.values(pl).filter(([a, b]) => a > b).length, e = Object.values(pl).filter(([a, b]) => a === b).length, d = Object.values(pl).filter(([a, b]) => a < b).length;
   return `<p class="rotulo" style="margin-top:16px">Sua temporada <small>${v}V ${e}E ${d}D</small></p><div class="calendario">${cel.join("")}</div>`;
