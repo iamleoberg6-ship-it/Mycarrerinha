@@ -418,6 +418,17 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `${coroa}<defs><clipPath id="escSAN"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escSAN)"><g clip-path="url(#escSANb)">${listras}</g><path d="M2 21.4 L24 9.6 L24 12.6 L2 24.4 Z" fill="#0A0A0A"/></g>`
       + `<defs><clipPath id="escSANb"><path d="M2 22.9 L24 11.1 V30 H2 Z"/></clipPath></defs>${basquete}<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`;
   }
+  // Cobra Coral do Recife: uma cobra coral enrolada em S, listrada de vermelho, preto e branco, com a cabeça erguida e a língua de fora
+  if (chave === "C-SCR") {
+    const corpo = "M5.6 25.4 Q2.6 22 6.2 19.8 Q10.4 17.6 15.4 19.6 Q21 21.8 21.6 17.2 Q22 13 17.2 12.6 Q12 12.4 9.8 11.4 Q7.4 10 8.8 7.6";
+    const listras = (cor: string, off: number) => `<path d="${corpo}" fill="none" stroke="${cor}" stroke-width="3.4" stroke-dasharray="1.3 4.6" stroke-dashoffset="${off}"/>`;
+    return `<path d="${corpo}" fill="none" stroke="${TINTA}" stroke-width="4.4" stroke-linecap="round"/><path d="${corpo}" fill="none" stroke="#E2231A" stroke-width="3.4" stroke-linecap="round"/>`
+      + listras("#0A0A0A", 0) + listras("#FFFFFF", -1.3) + listras("#0A0A0A", -2.6)
+      + `<path d="M8.4 8.2 Q7 6.4 8.6 4.6 Q10.4 3.2 12.6 4 Q13.6 4.8 12.8 6 Q11.6 7.4 10 8 Z" fill="#E2231A" stroke="${TINTA}" stroke-width=".5" stroke-linejoin="round"/>`
+      + `<path d="M8.4 5.6 Q9.6 4.6 11 4.8" fill="none" stroke="#0A0A0A" stroke-width=".9"/><circle cx="11.4" cy="5.2" r=".42" fill="#FFFFFF"/><circle cx="11.5" cy="5.2" r=".2" fill="#0A0A0A"/>`
+      + `<path d="M12.8 5.6 L14.6 6.2 M14.6 6.2 L15.4 5.6 M14.6 6.2 L15.3 6.9" fill="none" stroke="#D7172F" stroke-width=".3" stroke-linecap="round"/>`
+      + `<path d="M5.6 25.4 Q4.4 26.6 3 26.4" fill="none" stroke="${TINTA}" stroke-width="1.2" stroke-linecap="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
