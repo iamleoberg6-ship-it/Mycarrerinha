@@ -500,6 +500,19 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<defs><clipPath id="escBOL"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs><g clip-path="url(#escBOL)"><rect width="13" height="30" fill="#FFFFFF"/>${cruz}${listras}<rect x="12.8" y="0" width=".4" height="30" fill="${TINTA}"/></g>`
       + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`;
   }
+  // Udinense: bola cinza com uma coroa de louros dourada em volta, um quadrado branco no meio e um V preto de cabeça para baixo
+  if (chave === "IT-UDI") {
+    const cx = 13, cy = 15.4, R = 8.6, rl = 10.8;
+    const folhas = [-1, 1].map((lado) => Array.from({ length: 10 }, (_, i) => {
+      const a = (-68 + i * 15.5) * Math.PI / 180, x = cx + lado * rl * Math.cos(a), y = cy - rl * Math.sin(a);
+      const ang = Math.atan2(-Math.cos(a), -lado * Math.sin(a)) * 180 / Math.PI + lado * 18;
+      return `<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="1.45" ry=".6" transform="rotate(${ang.toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})" fill="#E2B53A" stroke="#6B4E12" stroke-width=".22"/>`;
+    }).join("")).join("");
+    const q = 9.2;
+    return `${folhas}<circle cx="${cx}" cy="${cy}" r="${R}" fill="#9AA0A6" stroke="${TINTA}" stroke-width=".6"/>`
+      + `<rect x="${cx - q / 2}" y="${cy - q / 2}" width="${q}" height="${q}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".4"/>`
+      + `<path d="M${cx - 3.2} ${cy + 3.2} L${cx} ${cy - 3} L${cx + 3.2} ${cy + 3.2}" fill="none" stroke="#0A0A0A" stroke-width="1.5" stroke-linejoin="miter"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
