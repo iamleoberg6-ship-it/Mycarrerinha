@@ -117,6 +117,16 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
     return `<defs><clipPath id="escRIV"><path d="${E}"/></clipPath></defs><path d="${E}" fill="#FFFFFF"/><g clip-path="url(#escRIV)"><path d="M-2 5.4 L3.4 0 L29 25.6 L23.6 31 Z" fill="#D7172F"/></g><path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Evertão: escudo azul com contorno branco, uma torre só em traços brancos e a faixa amarela embaixo com o nome
+  if (chave === "EN-EVE") {
+    const E = "M1.6 1 H24.4 V13.6 Q24.4 23 13 28.4 Q1.6 23 1.6 13.6 Z", az = c1 || "#003399";
+    const torre = `<g fill="none" stroke="#FFFFFF" stroke-width=".7" stroke-linejoin="round" stroke-linecap="round">`
+      + `<path d="M8.6 19.6 V10.4 H17.4 V19.6"/><path d="M8 10.4 V7.4 H9.6 V8.6 H11.2 V7.4 H12.4 V8.6 H13.6 V7.4 H14.8 V8.6 H16.4 V7.4 H18 V10.4"/>`
+      + `<path d="M11.4 19.6 V16.4 Q13 14.4 14.6 16.4 V19.6"/><path d="M10.4 11.8 V13.8 M15.6 11.8 V13.8"/><path d="M7.4 19.6 H18.6"/><path d="M9.8 3.4 V7.4 M9.8 3.4 L12.2 4.3 L9.8 5.2"/></g>`;
+    const faixa = `<path d="M2.2 19.6 H23.8 L22.6 21.6 L23.8 23.6 H2.2 L3.4 21.6 Z" fill="#F2C200" stroke="${TINTA}" stroke-width=".5" stroke-linejoin="round"/>`
+      + `<text x="13" y="22.85" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.4" letter-spacing=".25" fill="${az}">${(nome ?? "Evertão").toUpperCase()}</text>`;
+    return `<path d="${E}" fill="${az}" stroke="#FFFFFF" stroke-width="${borda * 0.9}" stroke-linejoin="round"/><path d="${E}" fill="none" stroke="${TINTA}" stroke-width=".35" transform="translate(13 14.6) scale(1.07) translate(-13 -14.6)"/>${torre}${faixa}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
