@@ -848,7 +848,7 @@ export function ganharReliquia(e: EstadoCasa, r: Reliquia): Resultado {
     if (lugar) { e.objetos.push({ ...lugar, cor: 0 }); return { ok: true, msg: `${r.nome}, já ${noComodo(c.tipo)}.`, uid, comodo: c.id }; }
   }
   e.deposito.push({ uid, item: r.id, cor: 0 });
-  return { ok: true, msg: `${r.nome}, guardada no depósito (falta espaço na casa).`, uid };
+  return { ok: true, msg: `${r.nome}: nova relíquia na sua coleção. Escolha onde expor quando quiser, em casa.`, uid };
 }
 
 export const VALOR_REVENDA = 0.3;

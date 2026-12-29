@@ -228,7 +228,7 @@ export interface Carreira {
   suspensaoEstadual?: number; statsEstadual?: { jogos: number; gols: number; assist: number; notas: number[] };
   tabelaAnterior?: TabelaReal;
   /** tabela final real de cada temporada (decide acesso e rebaixamento no mundo) e a primeira temporada com a pirâmide valendo */
-  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; /** fila de comemorações para a tela inteira e as que já foram vistas */ celebracoes?: Celebracao[]; celebradas?: string[]; /** avisos que nasceram fora da semana (convocação) e entram no próximo resumo */ avisosPendentes?: string[]; /** metas da temporada escolhidas pela pessoa */ metasTemp?: MetasTemporada; /** a grande decisão esperando resposta, as já tomadas e as consequências marcadas */ dilema?: Dilema; dilemas?: { feitos: { t: number; id: string; opcao: string }[]; consequencias: Consequencia[]; ultimo?: number }; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
+  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; /** fila de comemorações para a tela inteira e as que já foram vistas */ celebracoes?: Celebracao[]; anuncioFechado?: string; celebradas?: string[]; /** avisos que nasceram fora da semana (convocação) e entram no próximo resumo */ avisosPendentes?: string[]; /** metas da temporada escolhidas pela pessoa */ metasTemp?: MetasTemporada; /** a grande decisão esperando resposta, as já tomadas e as consequências marcadas */ dilema?: Dilema; dilemas?: { feitos: { t: number; id: string; opcao: string }[]; consequencias: Consequencia[]; ultimo?: number }; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
   /** liga do clube atual (saves antigos: Série A) */
   ligaId?: string;
   /** comissão acordada com o agente do banco (sem ela, vale a de referência) e conversa de comissão em aberto */
@@ -1157,7 +1157,7 @@ export function prepararPartida(pacote: PacoteDados, s: Save, plano: Plano, copa
   const posTab = posicaoNaTabela(undefined, s), reta = c.semana >= SEMANAS_PRE + 28;
   const jogosPro = c.stats.jogos + c.historico.reduce((acc, h) => acc + h.jogos, 0);
   const ctx: Contexto = { pos: j.posicao, min: 0, saldo: 0, base, jaFezGol: false, classico, mandante: jogo.souCasa, reta,
-    briga: cj || base || !reta ? "" : posTab <= 3 ? "titulo" : posTab > c.ordem.length - 4 ? "rebaixamento" : "", fama: c.fama, estreia: !base && jogosPro === 0,
+    briga: cj || base || !reta ? "" : posTab <= 3 ? "titulo" : posTab > c.ordem.length - 4 ? "rebaixamento" : "", fama: c.fama, estreia: !base && !cj && jogosPro === 0,
     chuva, idade: j.idade, relTecnico: c.relTecnico, moral: c.moral, jogosPro, namorada: ["namorando", "morando", "noivos", "casados"].includes(namoroDe(c).par?.etapa ?? "") };
   const clima = base ? undefined : climaDoJogo(infoCopa, ctx, estadio);
   if (clima && (clima.peso >= 1.3 || ctx.briga)) ctx.decisiva = true;
@@ -1808,7 +1808,7 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
     const agora = semanaAbsJogo(c);
     c.fios = c.fios.filter((f) => {
       if (f.quando > agora) return true;
-      noticia(s, f.tipo === "tecnico" ? "clube" : "polemica", f.titulo, f.texto);
+      noticia(s, f.tipo === "tecnico" ? "clube" : /exaltou/.test(f.titulo) ? "jogo" : "polemica", f.titulo, f.texto);
       if (f.ef) aplicarEfeitoVida(pacote, s, f.ef);
       return false;
     });
@@ -3031,7 +3031,7 @@ export function recordesDoJogador(pacote: PacoteDados, s: Save): ListaRecorde[] 
     const rec = recordesDaSelecao(j.nacionalidade, infoClube(pacote, sel.id)?.forca ?? sel.forca);
     for (const [tipo, titulo, unidade] of [["gols", "Maiores artilheiros", "gols"], ["jogos", "Mais jogos", "jogos"], ["assist", "Maiores assistentes", "assistências"]] as const) {
       const { lista, pos } = comJogador(rec[tipo] ?? [], j.apelido, sl[tipo] ?? 0);
-      out.push({ chave: `sel-${tipo}`, titulo: `${titulo} da ${sel.nome}`, unidade, lista, pos, valor: sl[tipo] ?? 0, clubeId: sel.id });
+      out.push({ chave: `sel-${tipo}`, titulo: `${titulo} ${daSelecao(sel.nome)}`, unidade, lista, pos, valor: sl[tipo] ?? 0, clubeId: sel.id });
     }
   }
   if (!c.fase && !c.formacao) {
@@ -3064,17 +3064,17 @@ function checarRecordes(pacote: PacoteDados, s: Save, eventos: string[]) {
       c.fama = clamp(c.fama + 4, 0, 100);
       continue;
     }
-    const sel = r.chave.startsWith("sel-"), onde = r.titulo.replace(/^(Maiores artilheiros|Mais jogos) d[oa] /, "");
+    const sel = r.chave.startsWith("sel-"), onde = r.titulo.replace(/^(Maiores artilheiros|Mais jogos) (d[oa]s?|de) /, "");
     const oQue = r.unidade === "gols" ? "artilheiro" : "jogador com mais jogos";
     const nomeAntigo = passou && !passou.eu ? ` Passou ${passou.nome} (${passou.valor}).` : "";
-    noticia(s, sel ? "jogo" : "clube", r.pos === 1 ? `${j.apelido}: recordista ${sel ? "da" : "do"} ${onde}` : `${j.apelido} sobe na história ${sel ? "da" : "do"} ${onde}`,
-      `Com ${r.valor} ${r.unidade}, ${j.apelido} é agora o ${ORD[r.pos]} ${oQue} da história ${sel ? "da" : "do"} ${onde}.${nomeAntigo}`, r.pos === 1 ? { k: "trofeu" } : undefined);
-    if (r.pos <= 2) eventos.push(`Recorde: ${ORD[r.pos]} ${oQue} ${sel ? "da" : "do"} ${onde}.`);
+    noticia(s, sel ? "jogo" : "clube", r.pos === 1 ? `${j.apelido}: recordista ${sel ? daSelecao(onde) : `do ${onde}`}` : `${j.apelido} sobe na história ${sel ? daSelecao(onde) : `do ${onde}`}`,
+      `Com ${r.valor} ${r.unidade}, ${j.apelido} é agora o ${ORD[r.pos]} ${oQue} da história ${sel ? daSelecao(onde) : `do ${onde}`}.${nomeAntigo}`, r.pos === 1 ? { k: "trofeu" } : undefined);
+    if (r.pos <= 2) eventos.push(`Recorde: ${ORD[r.pos]} ${oQue} ${sel ? daSelecao(onde) : `do ${onde}`}.`);
     if (r.pos === 1) {
       const cores = (infoClube(pacote, r.clubeId!)?.cores ?? ["#E3B341", "#FFFFFF"]) as [string, string];
-      celebrar(s, { id: `recorde-${r.chave}`, icone: "placa", selo: "RECORDE HISTÓRICO", titulo: `${r.unidade === "gols" ? "Maior artilheiro" : "Quem mais jogou"} da história ${sel ? "da" : "do"} ${onde}`,
+      celebrar(s, { id: `recorde-${r.chave}`, icone: "placa", selo: "RECORDE HISTÓRICO", titulo: `${r.unidade === "gols" ? "Maior artilheiro" : "Quem mais jogou"} da história ${sel ? daSelecao(onde) : `do ${onde}`}`,
         texto: `Com ${r.valor} ${r.unidade}, ${j.apelido} passa todo mundo.${nomeAntigo}`, cores: [cores[0], cores[1] ?? "#FFFFFF"], peso: 90 });
-      receberReliquias(s, [{ conquista: `recorde-${r.chave}`, reliquia: { id: `rel-recorde-${r.chave}`, chave: `recorde-${r.chave}`, tipo: "trofeu", nome: `Recordista: ${r.unidade === "gols" ? "maior artilheiro" : "mais jogos"} ${sel ? "da" : "do"} ${onde}`, legenda: `${r.valor} ${r.unidade}`, ano: ANO_INICIAL + c.temporada, cores: [cores[0], cores[1] ?? "#FFFFFF"], modelo: "placa" } }], eventos);
+      receberReliquias(s, [{ conquista: `recorde-${r.chave}`, reliquia: { id: `rel-recorde-${r.chave}`, chave: `recorde-${r.chave}`, tipo: "trofeu", nome: `Recordista: ${r.unidade === "gols" ? "maior artilheiro" : "mais jogos"} ${sel ? daSelecao(onde) : `do ${onde}`}`, legenda: `${r.valor} ${r.unidade}`, ano: ANO_INICIAL + c.temporada, cores: [cores[0], cores[1] ?? "#FFFFFF"], modelo: "placa" } }], eventos);
       c.fama = clamp(c.fama + (sel ? 4 : 3), 0, 100);
       if (!sel && r.clubeId === c.clubeId) c.torcida = clamp((c.torcida ?? 50) + 8, 0, 100);
     }
@@ -3335,7 +3335,7 @@ export function metasNaMira(pacote: PacoteDados, s: Save): Meta[] {
         continue;
       }
       if (r.pos === 1 || r.valor <= 0) continue;
-      const onde = r.titulo.replace(/^(Maiores artilheiros|Mais jogos|Maiores assistentes) d[oa] /, ""), da = r.chave.startsWith("sel-") ? "da" : "do";
+      const onde = r.titulo.replace(/^(Maiores artilheiros|Mais jogos|Maiores assistentes) (d[oa]s?|de) /, ""), da = r.chave.startsWith("sel-") ? daSelecao(onde).split(" ")[0] : "do";
       const acima = r.pos ? r.lista[r.pos - 2] : r.lista.at(-1);
       if (!acima || acima.eu) continue;
       const falta = acima.valor - r.valor + 1, un = r.unidade === "gols" ? "gol" : r.unidade === "jogos" ? "jogo" : "assistência";
@@ -3624,6 +3624,14 @@ export function entradaHall(pacote: PacoteDados, s: Save): EntradaHall | undefin
     clube: d.casa ? infoClube(pacote, d.casa.clubeId)?.nome ?? "" : "", ...(d.casa ? { clubeId: d.casa.clubeId } : {}), jogos: t.jogos, gols: t.gols, assist: t.assist, titulos: t.titulos.length,
     bolas: premios.filter((p) => /^Bola de Ouro/.test(p)).length, pontos: d.pontos ?? 0, nivel: d.nivel.titulo,
     ...((s.jogador.aparencia as { rostoReal?: string } | undefined)?.rostoReal ? { rostoReal: (s.jogador.aparencia as { rostoReal?: string }).rostoReal } : {}), ...(d.casa?.camisa ? { camisa: true } : {}) };
+}
+
+/** "da Argentina", "do Brasil", "dos Estados Unidos": o artigo certo para o nome do país/seleção. */
+export function daSelecao(nome: string): string {
+  const masc = /^(Brasil|Uruguai|Paraguai|Peru|Chile|Equador|México|Canadá|Japão|Senegal|Marrocos|Egito|Catar|Irã|Iraque|Panamá|Haiti|Gabão|Camarões|Congo|Togo|Benim|Mali|Níger|Sudão|Quênia|Vietnã|Líbano|Kuwait|Omã|Bahrein|Iêmen|Afeganistão|Paquistão|Cazaquistão|Uzbequistão|Azerbaijão|Montenegro|País de Gales|Reino Unido|Luxemburgo|Principado)/.test(nome);
+  const plural = /^(Estados Unidos|Emirados|Países Baixos|Camarões)/.test(nome);
+  const sem = /^(Portugal|Israel|Cuba|Angola|Moçambique|Cabo Verde|Gana|Mônaco|Malta|Chipre|Andorra|San Marino|Honduras|Costa Rica|El Salvador|Trinidad|Jamaica|Singapura|Hong Kong|Taiwan|Timor)/.test(nome);
+  return plural ? `dos ${nome}` : sem ? `de ${nome}` : masc ? `do ${nome}` : `da ${nome}`;
 }
 
 // ------------------------------------------------------------------ notas dos jornais depois do jogo

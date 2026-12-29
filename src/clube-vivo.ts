@@ -155,7 +155,8 @@ function semanaDoRival(pacote: PacoteDados, s: Save, eventos: string[], info: In
   if (!onde) {
     r.fim = { ano, motivo: "aposentou" };
     (c.rivaisPassados ??= []).push(r); c.rival = undefined;
-    noticia(s, "jogo", `${r.nome} pendura as chuteiras`, `O rival de tantos duelos se aposentou. No placar particular: ${r.placar.eu} vitórias de ${j.apelido}, ${r.placar.ele} dele e ${r.placar.empate} empates.`);
+    const nd = r.placar.eu + r.placar.ele + r.placar.empate;
+    noticia(s, "jogo", `${r.nome} pendura as chuteiras`, nd ? `O rival de ${nd === 1 ? "um duelo só" : `${nd} duelos`} se aposentou. No placar particular: ${r.placar.eu} ${r.placar.eu === 1 ? "vitória" : "vitórias"} de ${j.apelido}, ${r.placar.ele} dele e ${r.placar.empate} ${r.placar.empate === 1 ? "empate" : "empates"}.` : `A rivalidade que a imprensa criou termina sem um duelo sequer: ${r.nome} se aposentou antes de cruzar com ${j.apelido} em campo.`);
     return;
   }
   if (!onde.base) r.clubeId = onde.clubeId;
@@ -167,8 +168,11 @@ function semanaDoRival(pacote: PacoteDados, s: Save, eventos: string[], info: In
     eventos.push(`A rivalidade com ${r.nome} esfriou: cada um seguiu seu caminho.`);
     return;
   }
-  if (info.jogou && info.adv && info.adv === r.clubeId && info.rodada !== undefined) {
-    const dele = notasDaRodada(pacote, infoLiga(c.ligaId).id, info.rodada, [info.adv]).find((x) => x.nome === r!.nome);
+  if (info.jogou && info.adv && info.adv === r.clubeId) {
+    // a nota dele: a da rodada quando a liga tem; senão (copa, ou ele fora da escalação gerada), uma atuação do nível dele
+    const daRodada = info.rodada !== undefined ? notasDaRodada(pacote, infoLiga(c.ligaId).id, info.rodada, [info.adv]).find((x) => x.nome === r!.nome) : undefined;
+    const rr = new RNG(`duelo-${r.nome}-${ab}`), ovrEle = estrelas(pacote).find((x) => x.nome === r!.nome)?.ovr ?? 74;
+    const dele = daRodada ?? { nota: Math.round(clamp(6.4 + (ovrEle - 74) / 12 + rr.normal(0, 0.8), 4, 9.8) * 10) / 10, gols: rr.chance(0.18 + Math.max(0, ovrEle - 70) / 100) ? 1 : 0 };
     if (dele) {
       const d = registrarDuelo(r, { ano, adv: infoClube(pacote, r.clubeId)?.nome ?? "", meu: info.nota, dele: dele.nota, golsEu: info.gols, golsEle: dele.gols });
       const ele = r.nome.split(" ")[0];
