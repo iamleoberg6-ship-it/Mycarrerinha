@@ -470,6 +470,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="M6 5 H8 V10.4 H11.2 V12.4 H8 V22 H6 V12.4 H2.8 V10.4 H6 Z" fill="#0A0A0A"/><path d="M13 1 V28.6" stroke="${TINTA}" stroke-width=".5"/>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
+  // Friburgo: um oval cortado na diagonal; em cima e à esquerda, branco com a cabeça de um urubu preta; embaixo e à direita, preto com um F branco bem fino
+  if (chave === "DE-SCF") {
+    const cx = 13, cy = 15, rx = 10.4, ry = 13;
+    const urubu = `<g fill="#0A0A0A"><path d="M5.2 18.4 Q6.4 14.4 7.8 12.2 Q8.6 9.4 10.4 8 Q12 7 13 8 Q13.6 8.6 13.4 9.4 Q15 9.4 15.6 10.8 Q15.7 12 14.8 12.2 Q14.9 11.2 14.2 11 Q13.6 11.2 13 11 Q12 11.6 11 11.6 Q9.8 12.8 9.6 14.6 Q9.3 16.8 8.6 18.4 Z"/>`
+      + `<path d="M3.4 20.2 L4.2 17.8 L5 19 L5.6 16.8 L6.6 18.6 L7.4 16.6 L8.2 18.6 L9.2 17 L9.4 18.8 L10.4 18 L10 20 Z"/></g><circle cx="11.8" cy="8.7" r=".42" fill="#FFFFFF"/>`;
+    return `<defs><clipPath id="escSCF"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs><g clip-path="url(#escSCF)"><rect width="26" height="30" fill="#FFFFFF"/><path d="M26 8.6 V30 H0 V26.4 Z" fill="#0A0A0A"/></g>`
+      + `${urubu}<text x="17.6" y="25.6" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="300" font-size="8.4" fill="#FFFFFF">F</text>`
+      + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#5A5A5A" stroke-width="${borda * 0.7}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
