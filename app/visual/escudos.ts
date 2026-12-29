@@ -524,9 +524,17 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
   // Palmeiras: bola verde com um P branco em letra antiga (com serifa), como nos escudos de clube de antigamente
   const ANTIGA = "Georgia, 'Times New Roman', Times, serif";
   if (chave === "PAL") {
-    return `<circle cx="13" cy="15" r="12.4" fill="#006437"/><circle cx="13" cy="15" r="10.7" fill="none" stroke="#FFFFFF" stroke-width=".8"/>`
+    // a bola verde com o P, um pouco menor, e uma estrela vermelha em cima
+    const est = `<polygon points="${Array.from({ length: 10 }, (_, i) => { const g = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.2 : 2.8; return `${(13 + rr * Math.cos(g)).toFixed(2)},${(3.2 + rr * Math.sin(g)).toFixed(2)}`; }).join(" ")}" fill="#D7172F" stroke="${TINTA}" stroke-width=".4" stroke-linejoin="round"/>`;
+    return `${est}<g transform="translate(13 17.6) scale(.86) translate(-13 -15)"><circle cx="13" cy="15" r="12.4" fill="#006437"/><circle cx="13" cy="15" r="10.7" fill="none" stroke="#FFFFFF" stroke-width=".8"/>`
       + `<text x="13.4" y="22" text-anchor="middle" font-family="${ANTIGA}" font-weight="700" font-size="20" fill="#FFFFFF">P</text>`
-      + `<circle cx="13" cy="15" r="12.4" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`;
+      + `<circle cx="13" cy="15" r="12.4" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8 / 0.86}"/></g>`;
+  }
+  // EC Vitorioso: metade de cima vermelha, metade de baixo preta, com o V, o F e o C brancos sobrepostos no mesmo lugar
+  if (chave === "VIT") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", l = (t: string, tam: number, dx = 0, y = 20.2) => `<text x="${13 + dx}" y="${y}" text-anchor="middle" font-family="${ANTIGA}" font-weight="700" font-size="${tam}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".45" paint-order="stroke">${t}</text>`;
+    return `<defs><clipPath id="escVIT"><path d="${E}"/></clipPath></defs><g clip-path="url(#escVIT)"><rect width="26" height="15" fill="${c1 || "#C8102E"}"/><rect y="15" width="26" height="15" fill="#0A0A0A"/></g>`
+      + l("C", 20, -.6, 21.6) + l("V", 12, .6, 19.4) + l("F", 8, .8, 19) + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
   }
   // Inter: bola vermelha com o S, o C e o I entrelaçados (um por cima do outro), em letra antiga branca
   if (chave === "INT") {
