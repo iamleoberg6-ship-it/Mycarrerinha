@@ -548,6 +548,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<circle cx="15.4" cy="9.8" r=".55" fill="${az}"/>`;
     return `${passaro}<text x="13" y="26.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.6" textLength="16" lengthAdjust="spacingAndGlyphs" fill="${am}" stroke="${az}" stroke-width=".5" paint-order="stroke">${(nome ?? "Modéna FC").toUpperCase()}</text>`;
   }
+  // Gladebaque: o mesmo formato redondo, listrado na vertical em preto e branco, contorno preto e um B preto
+  // bem grande com contorno branco
+  if (chave === "DE-BMG") {
+    const E = FORMAS[1];
+    const listras = Array.from({ length: 9 }, (_, k) => `<rect x="${(1 + k * 24 / 9).toFixed(2)}" y="0" width="${(24 / 9 + .04).toFixed(2)}" height="30" fill="${k % 2 ? "#0A0A0A" : "#FFFFFF"}"/>`).join("");
+    return `<defs><clipPath id="escBMG"><path d="${E}"/></clipPath></defs><g clip-path="url(#escBMG)">${listras}</g>`
+      + `<text x="13" y="22.6" text-anchor="middle" font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" font-size="19" fill="#0A0A0A" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round" paint-order="stroke">B</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
