@@ -319,6 +319,19 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     const band = `<path d="M5.6 13.4 L22.6 18 L5.6 22.6 Z" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".45" stroke-linejoin="round"/><path d="M8.6 15.4 L15.4 20 M8.6 20.6 L15.4 16" stroke="${roxo}" stroke-width="1.3" stroke-linecap="round"/>`;
     return `${coroa}${fundo}${band}${anel}<path d="M${cx + r * 0.95} ${cy - 1.2} L22.6 18 L${cx + r * 0.95} ${cy + 1.6}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".45" stroke-linejoin="round"/>`;
   }
+  // Espanhol: bola vermelha com uma bola listrada de azul e branco na diagonal dentro, e uma coroa dourada encaixada em cima
+  if (chave === "ES-ESP") {
+    const az = c1 || "#007FC8", cx = 13, cy = 17.4, R = 10, ri = 7.4, am = "#F2C200";
+    const P = (r: number, g: number): string => `${(cx + r * Math.cos(g * Math.PI / 180)).toFixed(2)} ${(cy - r * Math.sin(g * Math.PI / 180)).toFixed(2)}`;
+    const R1 = R + 0.3, R2 = R + 2.1;
+    const base = `M${P(R1, 134)} A${R1} ${R1} 0 0 1 ${P(R1, 46)} L${P(R2, 46)} A${R2} ${R2} 0 0 0 ${P(R2, 134)} Z`;
+    const pontas = [128, 109, 90, 71, 52].map((g, i) => { const h = i % 2 ? 2.2 : 3.2, b = R2 - 0.2, t = R2 + h; return `M${P(b, g - 6)} L${P(t, g)} L${P(b, g + 6)} Z`; }).join(" ");
+    const perolas = [128, 109, 90, 71, 52].map((g, i) => { const [x, y] = P(R2 + (i % 2 ? 2.2 : 3.2) + .3, g).split(" "); return `<circle cx="${x}" cy="${y}" r=".55" fill="${am}" stroke="#6B4E12" stroke-width=".25"/>`; }).join("");
+    const listras = `<g clip-path="url(#escESP)" transform="rotate(-40 ${cx} ${cy})">${Array.from({ length: 12 }, (_, i) => `<rect x="${-4 + i * 3}" y="-6" width="1.5" height="46" fill="${az}"/>`).join("")}</g>`;
+    return `<defs><clipPath id="escESP"><circle cx="${cx}" cy="${cy}" r="${ri}"/></clipPath></defs><circle cx="${cx}" cy="${cy}" r="${R}" fill="#D7172F" stroke="${TINTA}" stroke-width="${borda * 0.7}"/>`
+      + `<circle cx="${cx}" cy="${cy}" r="${ri}" fill="#FFFFFF"/>${listras}<circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="${TINTA}" stroke-width=".45"/>`
+      + `<g fill="${am}" stroke="#6B4E12" stroke-width=".3" stroke-linejoin="round"><path d="${pontas}"/><path d="${base}"/></g>${perolas}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
