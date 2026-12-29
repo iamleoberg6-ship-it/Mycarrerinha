@@ -681,7 +681,7 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<path d="${E}" fill="${c1 || "#E30613"}"/>`
       + `<text x="13" y="13.2" ${F} font-size="9.6" letter-spacing=".3">SB</text>`
       + `<text x="13" y="22.6" ${F} font-size="8">29</text>`
-      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+      + `<path d="${E}" fill="none" stroke="#FFFFFF" stroke-width="${borda}"/>`;
   }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
