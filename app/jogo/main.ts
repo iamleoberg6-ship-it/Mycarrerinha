@@ -2561,6 +2561,8 @@ const MIN_POR_SEG = 0.5;
 let velocidade = 1, relogio = 0, relogioTick = 0, pular = false;
 let chutesJogo: Chute[] = [];
 let eventosJogo: EventoEst[] = [];
+/** Os gols da partida na tela (para a linha do tempo). */
+let golsLinha: { min: number; lado: number; eu: boolean }[] = [];
 document.addEventListener("click", (ev) => {
   const b = (ev.target as Element).closest<HTMLElement>("[data-vel]");
   if (!b) return;
@@ -2586,7 +2588,7 @@ function abrirJogo() {
   if (!partida || partida.escalacao === "lesionado" || partida.escalacao === "fora" || partida.escalacao === "suspenso" || (partida.escalacao === "banco" && partida.entrada > 90 && partida.lances.length === 0)) { fecharSemana(); return; }
   const p = partida, nome = save.jogador.apelido;
   placar = [0, 0]; minutoAtual = 0; amarelos = 0; expulso = false; comemorou = false; posFeito = false; disputaFeita = false; pen = undefined; notaMostrada = 0;
-  relogio = 0; pular = false; clearInterval(relogioTick); relogioTick = 0; chutesJogo = [...(p.estat?.chutes ?? [])]; eventosJogo = [...(p.estat?.eventos ?? [])];
+  relogio = 0; pular = false; clearInterval(relogioTick); relogioTick = 0; chutesJogo = [...(p.estat?.chutes ?? [])]; eventosJogo = [...(p.estat?.eventos ?? [])]; golsLinha = [];
   fila = [];
   if (p.clima) fila.push({ min: 0, html: esc(p.clima.texto), cls: "clima" });
   fila.push({ min: 0, html: `${esc(p.abertura || "Bola rolando.")}${p.entrada === 0 ? ` ${esc(nome)} começa jogando.` : ` ${esc(nome)} começa no banco.`}` });
@@ -2605,7 +2607,7 @@ function abrirJogo() {
   $("telaJogo").innerHTML = `<div class="placar ident" style="${estiloIdent(idt)}">${p.clima ? `<p class="selo-jogo"><span>${esc(p.clima.tag)}</span></p>` : ""}<p class="comp-linha">${seloSvg(idt, 22)}<span>${p.copa ? `${esc(COPAS[p.copa.id].curto)} · ${esc(p.copa.rotulo)}${p.copa.neutro ? " · campo neutro" : ""}` : p.tipo === "base" ? `${esc(infoLiga(save.carreira.ligaId).curto)} ${categoriaBase(save.jogador.idade).replace("s", "S")}` : `${esc(infoLiga(save.carreira.ligaId).curto)} · ${esc(rotuloSemana(save.carreira))}`}</span></p>
     <div class="linha"><div class="time">${escudo(p.casa)}<span>${esc(p.nomeCasa)}</span></div><div class="gols" id="gols">0 × 0</div><div class="time dir"><span>${esc(p.nomeFora)}</span>${escudo(p.fora)}</div></div>
     <div class="min" id="minuto">0'</div><div class="placar-extra"><span id="agregado"></span><span class="nota-viva" id="notaViva"></span></div>
-    ${barraJogo(p)}</div>
+    ${barraJogo(p)}<div class="linha-tempo" id="linhaTempo" aria-hidden="true"></div></div>
     <div class="vel" aria-label="Velocidade da partida">${[1, 2, 4, 20, 40].map((v) => `<button class="chip${v === velocidade ? " ativo" : ""}" data-vel="${v}">${v}x</button>`).join("")}</div>
     <div class="estat" id="estat"></div>
     <div class="lances" id="lances"></div><div class="rodape" id="rodapeJogo"><button class="botao sec grande" data-acao="acelerar">Pular para o próximo lance</button></div>`;
@@ -2664,7 +2666,20 @@ function fecharJogoDaCopa() {
   void r;
   document.querySelector(".jogo-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
+/** Linha do tempo de 0 a 90': o que já passou fica aceso; gols, cartões e a sua entrada/saída marcados no minuto. */
+function renderLinhaTempo() {
+  const el = document.getElementById("linhaTempo"), p = partida;
+  if (!el || !p) return;
+  const m = Math.min(90, minutoAtual), pc = (x: number) => `${(Math.max(0, Math.min(90, x)) / 90 * 100).toFixed(1)}%`;
+  const [cc, cf] = coresBarra(p), meu = meuIdx();
+  const marca = (x: number, cls: string, txt: string, cor?: string, cima = true) => `<i class="lt-m ${cls}${cima ? "" : " baixo"}" style="left:${pc(x)}${cor ? `;--c:${cor}` : ""}" title="${x}'">${txt}</i>`;
+  const gols = golsLinha.filter((g) => g.min <= m).map((g) => marca(g.min, g.eu ? "gol eu" : "gol", "", g.lado === 0 ? cc : cf, g.lado === 0));
+  const cart = eventosJogo.filter((x) => x.min <= m && (x.tipo === "amarelo" || x.tipo === "vermelho")).map((x) => marca(x.min, x.tipo, "", undefined, x.lado === 0));
+  const voce = [p.entrada > 0 && p.entrada <= m ? marca(p.entrada, "entra", "▲", undefined, meu === 0) : "", p.saida < 90 && p.saida <= m ? marca(p.saida, "sai", "▼", undefined, meu === 0) : ""];
+  el.innerHTML = `<div class="lt-trilho"><b style="width:${pc(m)}"></b><s style="left:50%"></s></div>${[...gols, ...cart, ...voce].join("")}`;
+}
 function atualizarPlacar() {
+  renderLinhaTempo();
   $("gols").textContent = `${placar[0]} × ${placar[1]}`; $("minuto").textContent = pen ? "Pênaltis" : `${minutoAtual}'`;
   const ag = agregado(), el = $("agregado");
   el.textContent = ag ? `Agregado ${ag[0]} × ${ag[1]}` : "";
@@ -2903,6 +2918,8 @@ function mostrarItem(item: ItemFila) {
     if (!t) { avancar(); return; }
     item.html = t; item.cls = "tenso";
   }
+  replayPendente = item.meu === "gol" ? nReplay + 1 : undefined;
+  if (item.gol) golsLinha.push({ min: item.min, lado: item.gol === "casa" ? 0 : 1, eu: item.meu === "gol" });
   if (item.gol) { const lado = item.gol === "casa" ? 0 : 1; if (lado === 0) placar[0]++; else placar[1]++; chutesJogo.push({ min: item.min, lado, xg: xgDoGol(item.min, lado), alvo: true }); }
   atualizarPlacar();
   { // a bola no campinho: onde o lance aconteceu
@@ -2913,7 +2930,7 @@ function mostrarItem(item: ItemFila) {
     else if (item.cls === "contra") moverBola(0, 0, -0.18, false, zona);
     else if (!item.fim && !item.acrescimo && item.min > 0) moverBola(0, 0, 0, false, zona);
   }
-  adicionarLance(item.min, (item.html ?? htmlGol(partida, item.gol!, item.meu, item.texto)) + (item.meu === "gol" ? cantoDaTorcida() : ""), item.gol ? "gol" : item.cls ?? "");
+  adicionarLance(item.min, (item.html ?? htmlGol(partida, item.gol!, item.meu, item.texto)) + (item.meu === "gol" ? replayGol(item) + cantoDaTorcida() : ""), item.gol ? "gol" : item.cls ?? "");
   if (item.gol && !item.meu) { const re = reacaoGol(item.gol); if (re) adicionarLance(item.min, re, "reacao"); }
   if (item.meu === "gol") abrirComemoracao(item.min);
   if (item.fim && !disputaFeita && precisaDisputa()) { disputaFeita = true; iniciarDisputa(); return; }
@@ -2970,6 +2987,37 @@ function reacaoDecisao(r: ResultadoDecisao, d: Decisao): string | undefined {
   return l ? `<span class="reacao">${esc(l[(d.min + d.situacao.length + r.nivel) % l.length])}</span>` : undefined;
 }
 /** Reação a um gol que não é do jogador (o do time, ou o sofrido em jogo grande). */
+/** Replay do seu gol: meio campo de ataque, você corre, a bola faz o caminho do lance e estufa a rede. */
+let nReplay = 0, replayPendente: number | undefined;
+function replayGol(item: ItemFila): string {
+  if (!partida) return "";
+  const t = (item.texto ?? item.html ?? "").toLowerCase(), k = ++nReplay, h = (item.min * 37 + placar[0] * 11 + placar[1] * 7) % 100;
+  const [m1, m2] = cores(partida.souCasa ? partida.casa : partida.fora), [a1] = cores(partida.souCasa ? partida.fora : partida.casa);
+  const canto = 50 + (h % 2 ? 12 : -12) + ((h >> 2) % 5) - 2, golY = canto, glY = canto > 60 ? 50 : 70;
+  const tipo = /pênalti|penalti/.test(t) ? "pen" : /falta/.test(t) ? "falta" : /escanteio|cabeç|cabeca|cruz/.test(t) ? "cab" : /contra-ataque|cara a cara|sozinho/.test(t) ? "contra" : "chute";
+  const ini: [number, number] = tipo === "pen" ? [268, 60] : tipo === "falta" ? [236, 40 + (h % 40)] : tipo === "cab" ? [272, 56] : tipo === "contra" ? [200, 50 + (h % 20)] : [244, 34 + (h % 52)];
+  const corrida: [number, number] = tipo === "contra" ? [256, ini[1] + (60 - ini[1]) * 0.6] : tipo === "pen" || tipo === "falta" ? [ini[0] - 6, ini[1] + 2] : ini;
+  const chuteDe: [number, number] = tipo === "contra" ? corrida : ini;
+  const ctrl = tipo === "falta" ? `${(chuteDe[0] + 296) / 2} ${Math.min(chuteDe[1], golY) - 26}` : `${(chuteDe[0] + 296) / 2} ${(chuteDe[1] + golY) / 2 - 4}`;
+  const bolaPath = tipo === "cab" ? `M296 8 Q282 20 ${chuteDe[0]} ${chuteDe[1] - 4} Q${(chuteDe[0] + 296) / 2} ${golY - 2} 296 ${golY}` : `M${chuteDe[0] + 4} ${chuteDe[1]} Q${ctrl} 296 ${golY}`;
+  const durCorr = tipo === "contra" ? 0.9 : tipo === "cab" ? 0.7 : 0.5, durBola = tipo === "cab" ? 1.3 : 0.8, ini2 = durCorr;
+  const barreira = tipo === "falta" ? [0, 1, 2, 3].map((i) => `<circle cx="${chuteDe[0] + 14}" cy="${chuteDe[1] - 6 + i * 5.5 + (golY > chuteDe[1] ? 6 : -6)}" r="3" fill="${a1}" stroke="#fff" stroke-width=".8"/>`).join("") : "";
+  const zag = tipo === "pen" ? "" : `<circle cx="${(chuteDe[0] + 296) / 2 + 4}" cy="${(chuteDe[1] + golY) / 2 + 9}" r="3.4" fill="${a1}" stroke="#fff" stroke-width=".8"/><circle cx="${chuteDe[0] + 12}" cy="${chuteDe[1] - 10}" r="3.4" fill="${a1}" stroke="#fff" stroke-width=".8"/>`;
+  const fim = ini2 + durBola;
+  return `<span class="replay" data-replay="${k}"><svg viewBox="170 0 134 120" role="img" aria-label="Replay do gol">
+    <rect x="170" y="0" width="134" height="120" fill="#1d5c36"/>${[0, 1, 2, 3].map((i) => `<rect x="${178 + i * 30}" y="0" width="15" height="120" fill="#20663c"/>`).join("")}
+    <g fill="none" stroke="#ffffff80" stroke-width="1"><rect x="240" y="26" width="60" height="68"/><rect x="282" y="44" width="18" height="32"/><path d="M240 46 Q226 60 240 74"/><line x1="170" y1="0" x2="170" y2="120"/></g>
+    <circle cx="268" cy="60" r="1.2" fill="#ffffffaa"/>
+    <g class="rede"><rect x="298" y="46" width="6" height="28" fill="#ffffff22" stroke="#fff" stroke-width=".8"/><path d="M298 50 H304 M298 54 H304 M298 58 H304 M298 62 H304 M298 66 H304 M298 70 H304" stroke="#ffffff55" stroke-width=".5"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;2.5 0;0 0" dur=".35s" begin="${fim.toFixed(2)}s" fill="freeze"/></g>
+    ${barreira}${zag}
+    <circle r="3.6" fill="${a1 === "#FFFFFF" ? "#DDD" : a1}" stroke="#111" stroke-width=".8" cx="288" cy="60"><animate attributeName="cy" values="60;60;${glY}" keyTimes="0;.55;1" dur="${fim.toFixed(2)}s" fill="freeze"/></circle>
+    <g><circle r="4.4" fill="${m1}" stroke="${m2 ?? "#fff"}" stroke-width="1.1"/><circle r="6.4" fill="none" stroke="#E3B341" stroke-width="1"/>
+      <animateMotion path="M${tipo === "contra" ? ini[0] - 18 : ini[0] - 12} ${ini[1] + 3} L${corrida[0]} ${corrida[1]}" dur="${durCorr}s" fill="freeze"/></g>
+    <circle r="2.4" fill="#fff" stroke="#111" stroke-width=".6" cx="0" cy="0" opacity="0"><set attributeName="opacity" to="1" begin="0s"/><animateMotion path="M${tipo === "cab" ? "296 8" : `${ini[0] - 8} ${ini[1] + 3}`} L${tipo === "cab" ? "296 8" : `${chuteDe[0] + 4} ${chuteDe[1]}`}" dur="${durCorr}s" fill="freeze"/><animateMotion path="${bolaPath}" begin="${ini2}s" dur="${durBola}s" fill="freeze" calcMode="spline" keySplines=".2 .6 .4 1" keyTimes="0;1"/></circle>
+    <text x="237" y="114" text-anchor="middle" font-size="12" font-weight="900" fill="#E3B341" opacity="0" letter-spacing="1">GOL!<set attributeName="opacity" to="1" begin="${fim.toFixed(2)}s"/></text>
+  </svg><button class="rever" data-acao="rever-gol" data-k="${k}">↻ Rever</button></span>`;
+}
 /** Gol dele: a torcida canta o nome, o apelido que deu a ele ou a música (se já tiver). Fora de casa, só a torcida que viajou. */
 function cantoDaTorcida(): string {
   if (!save || !partida || save.carreira.formacao || save.carreira.fase) return "";
@@ -3549,7 +3597,8 @@ document.addEventListener("click", (ev) => {
       msgMercado = erro ? { texto: `A simulação parou depois de ${n} semanas por um erro: ${erro}. Baixe o save (aba Vida) e mande para corrigir.`, ok: false } : { texto: `${n} semanas simuladas.${feito.length ? ` Nesse tempo, você ${feito.join(", ")}.` : ""}`, ok: true }; salvar(); render(); window.scrollTo(0, 0);
     } break;
     case "acelerar": acelerar(); break;
-    case "continuar": $("telaJogo").classList.remove("decidindo"); document.querySelectorAll(".decisao.atual").forEach((x) => x.classList.remove("atual")); $("rodapeJogo").innerHTML = `<button class="botao sec grande" data-acao="acelerar">Pular para o próximo lance</button>`; avancar(); break;
+    case "rever-gol": { const r = document.querySelector(`.replay[data-replay="${b.dataset.k}"] svg`); if (r) r.outerHTML = r.outerHTML; break; }
+    case "continuar": $("telaJogo").classList.remove("decidindo"); if (replayPendente) { const r = document.querySelector(`.replay[data-replay="${replayPendente}"] svg`); if (r) r.outerHTML = r.outerHTML; replayPendente = undefined; } document.querySelectorAll(".decisao.atual").forEach((x) => x.classList.remove("atual")); $("rodapeJogo").innerHTML = `<button class="botao sec grande" data-acao="acelerar">Pular para o próximo lance</button>`; avancar(); break;
     case "fimjogo": fecharSemana(); break;
     case "fimcopa": fecharJogoDaCopa(); break;
     case "proxima": decisaoTomada = undefined; ($("dlgResumo") as HTMLDialogElement).close(); window.scrollTo(0, 0); celebradasNaSemana = 0; proximaCelebracao(); break;

@@ -955,6 +955,14 @@ dialog.dlg-celebra::backdrop { background: rgba(8,6,4,.86); }
 .vt-novo { font-style: normal; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; background: #E3B341; color: #1a1408; border-radius: 6px; padding: 1px 5px; }
 .ancora { display: block; scroll-margin-top: 12px; } #v-trofeus { scroll-margin-top: 12px; }
 .retro-momentos { display: grid; gap: 8px; margin-top: 10px; } .retro-momentos div { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); } .retro-momentos span { font-size: 20px; text-align: center; } .retro-momentos p { margin: 0; font-size: 15px; }
+.linha-tempo { position: relative; height: 26px; margin: 8px 2px 0; }
+.lt-trilho { position: absolute; left: 0; right: 0; top: 11px; height: 4px; border-radius: 2px; background: #ffffff22; overflow: hidden; } .lt-trilho b { display: block; height: 100%; background: #ffffffaa; transition: width .3s linear; } .lt-trilho s { position: absolute; top: -3px; width: 1px; height: 10px; background: #ffffff66; }
+.lt-m { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; font-size: 9px; line-height: 1; color: #fff; } .lt-m.baixo { top: 17px; }
+.lt-m.gol { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #fff); border: 1.5px solid #fff; box-shadow: 0 0 0 1px #0006; } .lt-m.gol.eu { border-color: #E3B341; width: 11px; height: 11px; box-shadow: 0 0 6px #E3B341; }
+.lt-m.amarelo, .lt-m.vermelho { width: 6px; height: 9px; border-radius: 1.5px; background: #F2D024; box-shadow: 0 0 0 1px #0006; } .lt-m.vermelho { background: #E5534B; }
+.lt-m.entra { color: #74D394; } .lt-m.sai { color: #E5534B; }
+.replay { display: block; position: relative; margin: 8px 0 2px; max-width: 250px; } .replay svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.replay .rever { position: absolute; right: 6px; top: 6px; font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid #ffffff55; background: #0008; color: #fff; cursor: pointer; }
 
 /* ---------------- modo técnico ---------------- */
 .topo-clube { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; }
