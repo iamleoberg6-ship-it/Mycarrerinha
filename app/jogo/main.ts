@@ -81,6 +81,8 @@ import { SITUACAO } from "../../src/lances";
 import type { LinhaPremio, PremioMundo } from "../../src/premios-mundo";
 import { artilheirosDaSelecao } from "../../src/artilheiros";
 import { trocasDeTecnicoEm, lesoesDaTemporada } from "../../src/mundo";
+import { celebracaoHtml } from "./celebracao";
+import { celebracaoVista, numerosDaCarreira, metasNaMira } from "../../src/jogo";
 import { NOME_ESTILO, formacaoDoTecnico, vagasNaFormacao, DESC_FORMACAO } from "../../src/tecnicos";
 import { infoClube, idClube, idSelecao, mundo, nacionalidadeDe, baseDoClube, nivelDaBase, historicoDe, ondeJoga, rankingDaLiga, statsDaLinha, janelaDoMundo, janelasFeitas, agentesLivres, selecaoDaRodada, selecaoDoMes, type Negocio, type Selecionado } from "../../src/mundo";
 import { statsAte } from "../../src/estatisticas";
@@ -357,7 +359,8 @@ function telaSemana(s: Save): string {
   const focos: [Grupo, string][] = [["fisico", "Físico"], ["tecnico", "Técnico"], ["tatico", "Tático"]];
   const ints: [Intensidade, string][] = [["leve", "Leve"], ["normal", "Normal"], ["alta", "Puxado"]];
   const acoesDisp = (Object.keys(ACOES) as Acao[]).filter((a) => a !== "video" || jogo);
-  const pend = [cardEmpresario(s), cardConquista(s), cardAnuncio(s), cardPatrocinio(s), cardEvento(s), cardAgenda(s), cardNumero(s), cardConvites(s), cardSugestao(s), cardCraque(s), cardNegocioMidia(s), nProp ? `<button class="painel aviso-mercado" data-aba="mercado"><span>📩</span><span><b>${nProp} ${nProp === 1 ? "proposta" : "propostas"} na mesa</b><small>${jan ? `Janela aberta até a semana ${jan.fim + 1}` : "Responda antes que expire"} · tocar para ver ›</small></span></button>` : ""].filter((x) => x.trim());
+  const conquistasHtml = cardConquista(s), miraHtml = cardNaMira(s);
+  const pend = [cardEmpresario(s), cardAnuncio(s), cardPatrocinio(s), cardEvento(s), cardAgenda(s), cardNumero(s), cardConvites(s), cardSugestao(s), cardNegocioMidia(s), nProp ? `<button class="painel aviso-mercado" data-aba="mercado"><span>📩</span><span><b>${nProp} ${nProp === 1 ? "proposta" : "propostas"} na mesa</b><small>${jan ? `Janela aberta até a semana ${jan.fim + 1}` : "Responda antes que expire"} · tocar para ver ›</small></span></button>` : ""].filter((x) => x.trim());
   nPendencias = pend.length;
   const rotuloJogar = jc && escQ !== "lesionado" ? (aba === "semana" ? "Ir para o jogo de quarta" : "Jogo de quarta") : jogo && escPrev !== "lesionado" ? (aba === "semana" ? "Ir para o jogo" : "Jogar") : (aba === "semana" ? "Fechar a semana" : "Fechar semana");
   const botaoJogar = aba === "semana" ? `<button class="botao grande fixo-jogar" data-acao="jogar">${rotuloJogar}</button>` : `<button class="botao grande fixo-jogar mini" data-acao="jogar" aria-label="${rotuloJogar}" title="${rotuloJogar}"><span aria-hidden="true">▶</span></button>`;
@@ -375,9 +378,10 @@ function telaSemana(s: Save): string {
     <div class="linha-info"><span>Saldo <b>${dinheiro(s.casa.saldo)}</b></span><span>Salário <b>${dinheiro(c.salario)}</b>/mês</span><span>Fama <b>${Math.round(c.fama)}</b></span><span><b>${compacto(c.seguidores)}</b> seguidores</span>${c.lesao ? `<span style="color:var(--neg)">Lesionado: <b>${c.lesao}</b> sem.</span>` : ""}</div>
   </section>
 
+  ${conquistasHtml}${miraHtml}
   ${pend.length ? `<p class="rotulo pend-titulo">Pendências <i>${pend.length}</i></p><div class="pendencias">${pend.join("")}</div>` : ""}
   <div class="sub-abas rolar semana-abas" role="tablist" aria-label="Partes da semana">${([["jogo", "Jogo"], ["treino", "Treino"], ["tempo", "Tempo livre"]] as const).map(([k, n]) => `<button class="${semanaSub === k ? "ativo" : ""}" data-semsub="${k}" role="tab" aria-selected="${semanaSub === k}">${n}</button>`).join("")}</div>
-  ${semanaSub === "jogo" ? `<section class="painel jogo-card"><p class="rotulo">Esta semana</p>${copaHtml}${jogoHtml}${previsao}</section>` : ""}
+  ${semanaSub === "jogo" ? `<section class="painel jogo-card"><p class="rotulo">Esta semana</p>${copaHtml}${jogoHtml}${previsao}${cardCraque(s)}</section>` : ""}
   ${semanaSub === "treino" ? `<section class="painel grupo-plano" aria-label="Treino do clube">
     <p class="rotulo">Treino do clube</p>
     <p class="sub" style="margin:8px 0 6px">Foco</p>
@@ -411,6 +415,12 @@ function cardEmpresario(s: Save): string {
   }).join("");
 }
 /** Conquista desbloqueada por uma partida: fica na Semana até o jogador tocar em Ok. */
+/** As metas mais perto (recorde do clube, marca redonda, artilharia, música da torcida): o que está em jogo. */
+function cardNaMira(s: Save): string {
+  const m = metasNaMira(pacote, s);
+  if (!m.length) return "";
+  return `<section class="painel na-mira"><p class="rotulo">🎯 Na mira</p>${m.map((x) => `<div class="mira-linha"><span class="mira-ico">${x.icone}</span><div><b>${esc(x.texto)}</b>${x.de !== undefined && x.ate ? `<i class="mira-barra"><i style="width:${Math.max(4, Math.min(100, (x.de / x.ate) * 100))}%"></i></i>` : ""}</div></div>`).join("")}</section>`;
+}
 function cardConquista(s: Save): string {
   const n = s.conquistasNovas ?? [];
   if (!n.length) return "";
@@ -2777,10 +2787,19 @@ function zonaDoItem(item: ItemFila): [number, number] {
   if (/trave|área|cruz|cabeç|cabeca/.test(t)) return [item.cls === "contra" ? 40 : 250, 46 + ((item.min * 13) % 28)];
   return [item.cls === "contra" ? 90 : 170, 34 + ((item.min * 17) % 46)];
 }
-function flashGol(meu: boolean, nome: string) {
+/** Gols dele na partida que está na tela, para o "GOL!" avisar a marca redonda da carreira na hora. */
+let marcaJogo: { p: unknown; base: number; n: number } | undefined;
+function flashGol(meu: boolean, nome: string, euMarquei = false) {
   const t = $("telaJogo"), d = document.createElement("div");
-  d.className = `flash-gol ${meu ? "meu" : "contra"}`; d.innerHTML = `<b>GOL!</b><span>${esc(nome)}</span>`;
-  t.appendChild(d); setTimeout(() => d.remove(), 1500);
+  let extra = "";
+  if (euMarquei && save && !save.carreira.formacao && !save.carreira.fase) {
+    const mj = marcaJogo?.p === partida && marcaJogo ? marcaJogo : (marcaJogo = { p: partida, base: numerosDaCarreira(save).g, n: 0 });
+    mj.n++;
+    const total = mj.base + mj.n;
+    if (total % 50 === 0) extra = `<em>Gol nº ${total} da carreira</em>`;
+  }
+  d.className = `flash-gol ${meu ? "meu" : "contra"}${extra ? " marco" : ""}`; d.innerHTML = `<b>GOL!</b><span>${esc(nome)}</span>${extra}`;
+  t.appendChild(d); setTimeout(() => d.remove(), extra ? 2600 : 1500);
 }
 function avancar() {
   clearTimeout(timer); clearInterval(relogioTick); relogioTick = 0; aCaminho = undefined;
@@ -2832,7 +2851,7 @@ function mostrarItem(item: ItemFila) {
   atualizarPlacar();
   { // a bola no campinho: onde o lance aconteceu
     const meuLado = partida.souCasa ? "casa" : "fora", zona = zonaDoItem(item);
-    if (item.gol) { const meu = item.gol === meuLado; moverBola(0, 0, meu ? 2 : -2, item.meu === "gol", zona); flashGol(meu, item.meu === "gol" ? save.jogador.apelido : meu ? (partida.souCasa ? partida.nomeCasa : partida.nomeFora) : (partida.souCasa ? partida.nomeFora : partida.nomeCasa)); }
+    if (item.gol) { const meu = item.gol === meuLado; moverBola(0, 0, meu ? 2 : -2, item.meu === "gol", zona); flashGol(meu, item.meu === "gol" ? save.jogador.apelido : meu ? (partida.souCasa ? partida.nomeCasa : partida.nomeFora) : (partida.souCasa ? partida.nomeFora : partida.nomeCasa), item.meu === "gol"); }
     else if (item.jogador) moverBola(0, 0, 0.12, true, zona);
     else if (item.cls === "meu") moverBola(0, 0, 0.18, false, zona);
     else if (item.cls === "contra") moverBola(0, 0, -0.18, false, zona);
@@ -3155,13 +3174,22 @@ function mostrarRodada(r: ResumoSemana) {
   }
   // a mesma artilharia da aba Tabela, com você dentro (em destaque) mesmo fora do top 5
   const artilharia = (tipo: "g" | "a") => rankingComVoce(save!, tipo, 5).map(({ x, pos }) => `<div${x.eu ? ' class="meu"' : ""}><span>${pos}. ${x.eu ? `<b>${esc(x.nome)}</b>` : esc(x.nome)} · ${esc(nomeC(x.clubeId))}</span><b>${x.valor}</b></div>`).join("");
-  blocos.push(`<section class="painel"><p class="rotulo">Artilheiros</p><div class="rr-lista">${artilharia("g")}</div></section>`);
-  blocos.push(`<section class="painel"><p class="rotulo">Assistências</p><div class="rr-lista">${artilharia("a")}</div></section>`);
-  if (r.partida) blocos.push(`<section class="painel"><p class="rotulo">Sua atuação</p><div class="rr-lista"><div><span>Nota</span><b>${r.partida.nota.toFixed(1)}</b></div>${r.partida.melhorEmCampo ? `<div><span>Destaque</span><b>★ Melhor em campo</b></div>` : ""}</div></section>`);
+  blocos.unshift(`<section class="painel"><p class="rotulo">Artilheiros</p><div class="rr-lista">${artilharia("g")}</div></section>`, `<section class="painel"><p class="rotulo">Assistências</p><div class="rr-lista">${artilharia("a")}</div></section>`);
+  if (r.partida) blocos.unshift(`<section class="painel"><p class="rotulo">Sua atuação</p><div class="rr-lista"><div><span>Nota</span><b>${r.partida.nota.toFixed(1)}</b></div>${r.partida.melhorEmCampo ? `<div><span>Destaque</span><b>★ Melhor em campo</b></div>` : ""}</div></section>`);
   $("telaRodada").innerHTML = `<div class="resumo"><p class="rotulo">${esc(r.rotulo)}</p><h1>Rodada</h1>${blocos.join("")}</div><div class="rodape"><button class="botao grande" data-acao="rodada-ok">Ver o resumo da semana</button></div>`;
   ($("dlgRodada") as HTMLDialogElement).showModal();
 }
 
+/** Comemorações em tela inteira: no máximo duas por semana, o resto fica na fila para as próximas. */
+let celebradasNaSemana = 0;
+function proximaCelebracao(): boolean {
+  const f = save?.carreira.celebracoes ?? [];
+  if (!save || !f.length || celebradasNaSemana >= 2) return false;
+  celebradasNaSemana++;
+  $("telaCelebra").innerHTML = celebracaoHtml(f[0], save.jogador.apelido, Math.min(f.length - 1, 2 - celebradasNaSemana));
+  const dl = $("dlgCelebra") as HTMLDialogElement; if (!dl.open) dl.showModal();
+  return true;
+}
 function mostrarResumo(r: ResumoSemana) {
   const c = save!.carreira;
   /** Card de partida: escudos e placar, anel da nota, gols e assistências em ícones, minutos em barra. */
@@ -3196,11 +3224,11 @@ function mostrarResumo(r: ResumoSemana) {
   const evo = `<section class="painel res-evo"><div class="res-ovr"><span class="rotulo">OVR</span><b>${Math.round(r.ovrDepois)}</b><i class="${r.ovrDepois - r.ovrAntes > 0.005 ? "pos" : ""}">${sinal(r.ovrDepois - r.ovrAntes, 2)}</i></div>
     <div class="res-ganhos">${r.ganhos.map(([a, v]) => `<div><span>${NOME_AT[a]}</span><i style="--v:${Math.max(4, (Math.abs(v) / maxG) * 100)}%" class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}"></i><b>${sinal(v, 2)}</b></div>`).join("")}</div></section>`;
   const eventos = r.eventos.filter((e) => !/seguidores nas redes/.test(e));
-  $("telaResumo").innerHTML = `<div class="resumo"><p class="rotulo">${esc(r.rotulo)}</p><h1>Resumo da semana</h1>${copaHtml}${partidaHtml}${fim}${ft && c.premiosLiga ? `<section class="painel">${premiosLigaHtml(save!)}</section>` : ""}${ft && c.premiosMundo ? `<section class="painel">${premiosMundoHtml(save!)}</section>` : ""}
+  $("telaResumo").innerHTML = `<div class="resumo"><p class="rotulo">${esc(r.rotulo)}</p><h1>Resumo da semana</h1>${cartoesEventos(eventos, "premios")}${copaHtml}${partidaHtml}${fim}${ft && c.premiosLiga ? `<section class="painel">${premiosLigaHtml(save!)}</section>` : ""}${ft && c.premiosMundo ? `<section class="painel">${premiosMundoHtml(save!)}</section>` : ""}
     <div class="blocos-delta">${blocos}</div>
     ${r.dinheiro ? `<div class="res-dinheiro"><span>💵 Salário <b class="pos">+${dinheiroCurto(r.dinheiro.salario)}</b></span>${r.dinheiro.aluguel ? `<span>🏠 Aluguel <b class="neg">−${dinheiroCurto(r.dinheiro.aluguel)}</b></span>` : ""}${r.dinheiro.gastos ? `<span>🛒 Gastos <b class="neg">−${dinheiroCurto(r.dinheiro.gastos)}</b></span>` : ""}</div>` : ""}
     ${evo}
-    ${eventos.length ? cartoesEventos(eventos) : ""}
+    ${eventos.length ? cartoesEventos(eventos, "resto") : ""}
     </div><div class="rodape"><button class="botao grande" data-acao="proxima">Próxima semana</button></div>`;
   ($("dlgResumo") as HTMLDialogElement).showModal();
 }
@@ -3451,7 +3479,13 @@ document.addEventListener("click", (ev) => {
     case "continuar": $("telaJogo").classList.remove("decidindo"); document.querySelectorAll(".decisao.atual").forEach((x) => x.classList.remove("atual")); $("rodapeJogo").innerHTML = `<button class="botao sec grande" data-acao="acelerar">Pular para o próximo lance</button>`; avancar(); break;
     case "fimjogo": fecharSemana(); break;
     case "fimcopa": fecharJogoDaCopa(); break;
-    case "proxima": ($("dlgResumo") as HTMLDialogElement).close(); window.scrollTo(0, 0); break;
+    case "proxima": ($("dlgResumo") as HTMLDialogElement).close(); window.scrollTo(0, 0); celebradasNaSemana = 0; proximaCelebracao(); break;
+    case "celebra-ok": {
+      if (save && d.id) { celebracaoVista(save, d.id); salvar(); }
+      ($("dlgCelebra") as HTMLDialogElement).close();
+      if (!proximaCelebracao()) render();
+      break;
+    }
     case "rodada-ok": { ($("dlgRodada") as HTMLDialogElement).close(); const x = resumoPendente; resumoPendente = undefined; if (x) mostrarResumo(x); break; }
     case "recomecar":
       if (b.dataset.certeza) { if (save) void apagarDaNuvem(chaveNuvem("car", save.semente)); try { localStorage.removeItem(CHAVE_SAVE); localStorage.removeItem(CHAVE_PLANO); } catch { /* ok */ } save = null; render(); }

@@ -116,6 +116,43 @@ export function registrarMarco(s: Save, m: Omit<Marco, "ano">) {
   l.push({ ano, ...m });
   if (l.length > 400) l.splice(0, l.length - 400);
 }
+/** O que merece parar o jogo e ser comemorado na tela inteira (recorde, título, prêmio, convocação, marca redonda,
+ *  música da torcida, braçadeira). Fica numa fila: a tela mostra no máximo dois por semana, o resto nas seguintes. */
+export type IconeCelebracao = "taca" | "bola" | "placa" | "selecao" | "musica" | "bracadeira" | "estrela" | "chuteira";
+export interface Celebracao { id: string; icone: IconeCelebracao; selo: string; titulo: string; texto: string; ano: number; cores?: [string, string]; versos?: string[]; itens?: string[]; peso: number }
+export function celebrar(s: Save, x: Omit<Celebracao, "id" | "ano"> & { id?: string }) {
+  const c = s.carreira, ano = ANO_INICIAL + c.temporada, id = x.id ?? `${ano}|${x.selo}|${x.titulo}`;
+  const fila = (c.celebracoes ??= []), feitas = (c.celebradas ??= []);
+  if (fila.some((y) => y.id === id) || feitas.includes(id)) return;
+  fila.push({ ...x, id, ano });
+  fila.sort((a, b) => b.peso - a.peso);
+  if (fila.length > 12) fila.length = 12;
+}
+/** A tela mostrou: sai da fila e não volta. */
+export function celebracaoVista(s: Save, id: string) {
+  const c = s.carreira;
+  c.celebracoes = (c.celebracoes ?? []).filter((x) => x.id !== id);
+  (c.celebradas ??= []).push(id); if (c.celebradas.length > 300) c.celebradas.splice(0, c.celebradas.length - 300);
+}
+const coresClube = (pacote: PacoteDados, id: string): [string, string] => ((infoClube(pacote, idClube(id))?.cores ?? ["#E3B341", "#FFFFFF"]).slice(0, 2) as [string, string]);
+/** Marcas redondas da carreira (gols e jogos somando todos os clubes): 50, 100, 150... */
+function marcasRedondas(pacote: PacoteDados, s: Save, antes: { g: number; j: number }) {
+  const d = numerosDaCarreira(s), cores = coresClube(pacote, s.carreira.clubeId);
+  for (const [k, un, ic] of [["g", "gols", "bola"], ["j", "jogos", "chuteira"]] as const) {
+    const passo = k === "g" ? 50 : 100, a = Math.floor(antes[k] / passo), b = Math.floor(d[k] / passo);
+    if (b > a && b > 0) {
+      const n = b * passo;
+      celebrar(s, { id: `marca-${k}-${n}`, icone: ic, selo: k === "g" ? `GOL ${n}` : `JOGO ${n}`, titulo: k === "g" ? `${n} gols na carreira` : `${n} jogos como profissional`,
+        texto: k === "g" ? `${s.jogador.apelido} chega ao gol número ${n}.${n >= 200 ? " Poucos jogadores na história fizeram tanto." : ""}` : `${n} jogos com a camisa de um time profissional. Uma carreira de verdade se faz assim.`,
+        cores, peso: n % 100 === 0 ? 60 : 35 });
+    }
+  }
+}
+/** Gols e jogos de toda a carreira profissional (temporadas fechadas + a atual). */
+export function numerosDaCarreira(s: Save): { g: number; j: number } {
+  const c = s.carreira, h = c.historico.filter((t) => !t.fase);
+  return { g: h.reduce((a, t) => a + (t.gols ?? 0), 0) + (c.fase ? 0 : c.stats.gols), j: h.reduce((a, t) => a + (t.jogos ?? 0), 0) + (c.fase ? 0 : c.stats.jogos) };
+}
 function marcoDaNoticia(tipo: Noticia["tipo"], titulo: string, texto: string, img?: ImgNoticia): Omit<Marco, "ano"> | undefined {
   if (img?.k === "transferencia" || /^Primeiro contrato profissional|^Contrato homegrown/.test(titulo)) return { tipo: "clube", texto: titulo };
   if (/grávida|namorada nova|noivos|se casaram|Divórcio|Fim do casamento|Noivado desfeito|Troca de namorada|termina com ele/i.test(titulo)) return { tipo: "amor", texto: titulo };
@@ -190,7 +227,7 @@ export interface Carreira {
   suspensaoEstadual?: number; statsEstadual?: { jogos: number; gols: number; assist: number; notas: number[] };
   tabelaAnterior?: TabelaReal;
   /** tabela final real de cada temporada (decide acesso e rebaixamento no mundo) e a primeira temporada com a pirâmide valendo */
-  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
+  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; /** fila de comemorações para a tela inteira e as que já foram vistas */ celebracoes?: Celebracao[]; celebradas?: string[]; /** avisos que nasceram fora da semana (convocação) e entram no próximo resumo */ avisosPendentes?: string[]; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
   /** liga do clube atual (saves antigos: Série A) */
   ligaId?: string;
   /** comissão acordada com o agente do banco (sem ela, vale a de referência) e conversa de comissão em aberto */
@@ -824,6 +861,9 @@ function premiosDoMundo(pacote: PacoteDados, s: Save, r: ResumoTemporada, ev: st
       receberReliquias(s, [{ conquista: `trofeu-mundo-${pr.id}`, reliquia: { id: `rel-trofeu-mundo-${pr.id}-${ano}`, chave: `trofeu-mundo-${pr.id}`, tipo: "trofeu", nome: nomeT, legenda: `${clube(c.clubeId)} · ${ano}`, ano, cores, modelo } }], ev);
       r.premios = [...(r.premios ?? []), nomeT];
       c.fama = clamp(c.fama + fama, 0, 100);
+      celebrar(s, { id: `mundo-${pr.id}-${ano}`, icone: pr.id === "BOLA" ? "bola" : "taca", selo: pr.nome.toUpperCase(), titulo: pr.id === "BOLA" ? "O melhor jogador do mundo" : `${pr.nome} ${ano}`,
+        texto: `${j.apelido} (${clube(c.clubeId)}) ${pr.id === "BOLA" ? "é eleito o melhor do planeta" : `ganha o prêmio ${pr.nome}`}. ${pr.ranking.slice(1, 3).map((x, i) => `${i + 2}º ${nome(x)}`).join(" · ")}`,
+        cores: pr.id === "BOLA" ? ["#8A6A14", "#F2D27A"] : coresClube(pacote, c.clubeId), peso: pr.id === "BOLA" ? 100 : pr.id === "BEST" ? 95 : 70 });
       noticia(s, "jogo", `${j.apelido} ganha ${pr.id === "BOLA" ? "a" : "o"} ${pr.nome}!`, `${j.apelido} (${clube(c.clubeId)}) é ${pr.id === "BOLA" ? "o melhor jogador do mundo" : `o vencedor do prêmio ${pr.nome}`} de ${ano}.`, { k: "trofeu" });
     } else if (pos > 0 && (pr.id === "BOLA" || pr.id === "BEST")) {
       c.fama = clamp(c.fama + Math.max(1, 6 - pos), 0, 100);
@@ -862,9 +902,13 @@ export function convocado(pacote: PacoteDados, s: Save, chave = `${s.carreira.te
   }
   reg.conv[chave] = sim;
   const primeira = sim && reg.convocacoes === 0;
-  if (sim) { reg.convocacoes++; noticia(s, "jogo", `${j.apelido} convocado`, `${j.apelido} está na lista da ${sel!.nome}${chave.endsWith("copa") ? " para a Copa do Mundo" : ""}.`); }
+  if (sim) { reg.convocacoes++; noticia(s, "jogo", `${j.apelido} convocado`, `${j.apelido} está na lista da ${sel!.nome}${chave.endsWith("copa") ? " para a Copa do Mundo" : ""}.`);
+    (c.avisosPendentes ??= []).push(`Convocado: você está na lista da ${sel!.nome}${chave.endsWith("copa") ? " para a Copa do Mundo" : ""}!`); }
   if (primeira) { // primeira convocação: as redes explodem e a figurinha da seleção vai para o álbum
     const ic = infoClube(pacote, sel!.id);
+    celebrar(s, { id: `primeira-convocacao`, icone: "selecao", selo: "CONVOCADO", titulo: `Primeira convocação: ${sel!.nome}`,
+      texto: `Saiu a lista${chave.endsWith("copa") ? " da Copa do Mundo" : ""}, e o nome de ${j.apelido} está nela. A camisa do país, pela primeira vez.`,
+      cores: [ic?.cores[0] ?? "#F2C200", ic?.cores[1] ?? "#0B7A3B"], peso: 85 });
     figurinhaDaSelecao(pacote, s, sel!.nome, [ic?.cores[0] ?? "#F2C200", ic?.cores[1] ?? "#0B7A3B"]);
     c.hype = clamp((c.hype ?? 0) + 0.8, -0.3, 1.5);
     c.seguidores = saltoTransferencia(c.seguidores, alvoDeSeguidores(pacote, s));
@@ -1506,7 +1550,8 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
   const rotulo = rotuloSemana(c);
   const ovrAntes = ovr(j), atAntes = { ...j.at }, moral0 = c.moral, cansaco0 = c.cansaco, fama0 = c.fama, lesao0 = c.lesao;
   const segIni = c.seguidores, saldoIni = s.casa.saldo, relIni = c.relTecnico, torcIni = c.torcida ?? 50;
-  const eventos: string[] = [];
+  const numeros0 = numerosDaCarreira(s);
+  const eventos: string[] = [...(c.avisosPendentes ?? [])]; c.avisosPendentes = undefined;
   const validas = acoesValidas(s, plano), travados = diasTravados(s);
   const cont = (a: Acao) => validas.filter((x) => x === a).length;
 
@@ -1796,7 +1841,7 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
     if (n.proposta && ab > n.proposta.expira) { eventos.push(`A proposta "${n.proposta.titulo}" expirou.`); n.proposta = undefined; }
     const p = sortearProposta(n, rngDe(s, "negocio-prop"), ctxNegocios(pacote, s));
     if (p) { n.proposta = p; eventos.push(`Proposta de negócio: ${p.titulo}.`); }
-    const m = midiaDe(s), cm = ctxMidia(pacote, s, { nota: notaSemana || undefined, gols: resumoPartida?.gols ?? 0, minutos: resumoPartida?.minutos ?? 0, adv: jogo ? infoClube(pacote, jogo.adversario)?.apelido : undefined, polemica, escandalo: !!sn.escandalo });
+    const m = midiaDe(s), cm = ctxMidia(pacote, s, { nota: Math.max(notaSemana, quarta?.resumo.minutos ? quarta.nota : 0) || undefined, gols: (resumoPartida?.gols ?? 0) + (quarta?.resumo.gols ?? 0), minutos: (resumoPartida?.minutos ?? 0) + (quarta?.resumo.minutos ?? 0), adv: jogo ? infoClube(pacote, jogo.adversario)?.apelido : undefined, polemica, escandalo: !!sn.escandalo });
     feedDaSemana(m, rngDe(s, "feed"), cm);
     const tinha = !!m.pauta;
     sortearPauta(m, rngDe(s, "pauta"), cm);
@@ -1815,6 +1860,7 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
   if (!fim) semanaDoClube(pacote, s, eventos, { jogou: !!resumoPartida && resumoPartida.minutos > 0 && resumoPartida.tipo === "profissional", titular: participacao === "titular", nota: resumoPartida?.nota ?? 0, gols: resumoPartida?.gols ?? 0, adv: jogo?.adversario, rodada: jogo?.rodada, grande: (partida?.clima?.peso ?? 1) >= 1.2 });
   checarRecordes(pacote, s, eventos);
   if (!fim) { noticiasDeLesao(pacote, s, eventos); demissaoNoMeio(pacote, s, eventos); }
+  if (!fim && !c.formacao) marcasRedondas(pacote, s, numeros0);
   return {
     ...(jogo && rodadaJogos.length ? { rodada: { rodada: jogo.rodada, jogos: rodadaJogos } } : {}),
     rotulo, escalacao: partida?.escalacao ?? (c.semana - 1 < SEMANAS_PRE ? "semJogo" : "fora"), partida: resumoPartida, ...(quarta ? { copa: quarta.resumo } : {}),
@@ -2786,6 +2832,15 @@ function fecharTemporada(pacote: PacoteDados, s: Save, eventos: string[]): Resum
   { const st = c.stats, media = st.notas.length ? st.notas.reduce((a, b) => a + b, 0) / st.notas.length : 0;
     const vs = viradaSuperacao(superacaoDe(c), { idade: j.idade, curva: curvaDoJogador(j, s.semente), jogos: st.jogos, media, premios: 0, ano: ANO_INICIAL + c.temporada, sorte: rngDe(s, "pot-tardio").next() });
     subirPotencial(j, vs.subiu); ev.push(...vs.avisos); superacaoDe(c).recusou = []; }
+  // a cerimônia do fim da temporada: os troféus e prêmios, um por um
+  if (!c.fase && (r.titulo || (r.premios ?? []).length)) {
+    const lista = [...new Set(r.premios ?? [])], liga = infoLiga(c.ligaId).curto;
+    celebrar(s, { id: `temporada-${r.ano}`, icone: "taca", selo: `TEMPORADA ${r.ano}`, titulo: r.titulo ? `Campeão da ${liga}!` : lista.length === 1 ? lista[0] : `${lista.length} prêmios na temporada`,
+      texto: `${r.jogos} jogos, ${r.gols} gols, ${r.assist} assistências, nota média ${r.nota.toFixed(1)}. ${r.titulo ? `O ${r.clube} termina em 1º.` : `O ${r.clube} termina em ${r.posicao}º.`}`,
+      itens: lista, cores: coresClube(pacote, c.clubeId), peso: r.titulo ? 75 : 50 });
+  }
+  // os avisos do fim de temporada (troféus, prêmios, figurinhas, camisa mais vendida, potencial) vão para o resumo
+  for (const x of ev) if (!eventos.includes(x)) eventos.push(x);
   j.idade++; c.temporada++; c.semana = 0; c.anosContrato--; c.recusadas = [];
   sincronizar(pacote, s);
   noticiasDaVirada(pacote, s);
@@ -2963,6 +3018,8 @@ function checarRecordes(pacote: PacoteDados, s: Save, eventos: string[]) {
       const rec = r.lista[0];
       noticia(s, "jogo", `Recorde na ${infoLiga(c.ligaId).curto}!`, `${j.apelido} chega a ${c.stats.gols} gols e passa ${rec.eu ? "o recorde" : rec.nome}: é o maior artilheiro de uma temporada da história da liga.`, { k: "trofeu" });
       eventos.push("Recorde de gols numa temporada da liga!");
+      celebrar(s, { id: `recorde-${chave}`, icone: "bola", selo: "RECORDE DA LIGA", titulo: `${c.stats.gols} gols numa temporada: ninguém fez tanto`,
+        texto: `${j.apelido} passa ${rec.eu ? "o próprio recorde" : rec.nome} e vira o maior artilheiro de uma temporada da história da liga.`, cores: coresClube(pacote, c.clubeId), peso: 80 });
       receberReliquias(s, [{ conquista: `recorde-${chave}`, reliquia: { id: `rel-recorde-${chave}`, chave: `recorde-${chave}`, tipo: "trofeu", nome: `Recorde de gols na ${infoLiga(c.ligaId).curto} ${ANO_INICIAL + c.temporada}`, legenda: `${c.stats.gols} gols numa temporada`, ano: ANO_INICIAL + c.temporada, cores: ["#C0C8D8", "#8F96A3"], modelo: "placa" } }], eventos);
       c.fama = clamp(c.fama + 4, 0, 100);
       continue;
@@ -2975,6 +3032,8 @@ function checarRecordes(pacote: PacoteDados, s: Save, eventos: string[]) {
     if (r.pos <= 2) eventos.push(`Recorde: ${ORD[r.pos]} ${oQue} ${sel ? "da" : "do"} ${onde}.`);
     if (r.pos === 1) {
       const cores = (infoClube(pacote, r.clubeId!)?.cores ?? ["#E3B341", "#FFFFFF"]) as [string, string];
+      celebrar(s, { id: `recorde-${r.chave}`, icone: "placa", selo: "RECORDE HISTÓRICO", titulo: `${r.unidade === "gols" ? "Maior artilheiro" : "Quem mais jogou"} da história ${sel ? "da" : "do"} ${onde}`,
+        texto: `Com ${r.valor} ${r.unidade}, ${j.apelido} passa todo mundo.${nomeAntigo}`, cores: [cores[0], cores[1] ?? "#FFFFFF"], peso: 90 });
       receberReliquias(s, [{ conquista: `recorde-${r.chave}`, reliquia: { id: `rel-recorde-${r.chave}`, chave: `recorde-${r.chave}`, tipo: "trofeu", nome: `Recordista: ${r.unidade === "gols" ? "maior artilheiro" : "mais jogos"} ${sel ? "da" : "do"} ${onde}`, legenda: `${r.valor} ${r.unidade}`, ano: ANO_INICIAL + c.temporada, cores: [cores[0], cores[1] ?? "#FFFFFF"], modelo: "placa" } }], eventos);
       c.fama = clamp(c.fama + (sel ? 4 : 3), 0, 100);
       if (!sel && r.clubeId === c.clubeId) c.torcida = clamp((c.torcida ?? 50) + 8, 0, 100);
@@ -3216,4 +3275,53 @@ export function arquivarCopasDaTemporada(pacote: PacoteDados, s: Save) {
     l.push(arquivarCopa(e, c.temporada, s.semente, COPAS[e.id].nome, pool, estadio, eu));
     if (l.length > 80) l.shift();
   }
+}
+
+// ------------------------------------------------------------------ na mira: as metas mais perto (tela da Semana)
+export interface Meta { icone: string; texto: string; falta: number; de?: number; ate?: number; peso: number }
+/** As metas que estão perto de acontecer: recorde do clube, marca redonda, artilharia, música da torcida, seleção.
+ *  O jogo já sabe todos esses números; a Semana mostra as duas ou três mais perto. */
+export function metasNaMira(pacote: PacoteDados, s: Save): Meta[] {
+  const c = s.carreira, out: Meta[] = [];
+  if (c.fase || c.encerrada) return out;
+  if (!c.formacao) {
+    for (const r of recordesDoJogador(pacote, s)) {
+      if (r.chave.startsWith("liga-")) {
+        const alvo = r.lista[0]?.valor ?? 0, falta = alvo - c.stats.gols + 1;
+        if (r.pos !== 1 && c.stats.gols >= 8 && falta > 0 && falta <= 8) out.push({ icone: "⚽", texto: `${falta === 1 ? "Falta" : "Faltam"} ${falta} gol${falta > 1 ? "s" : ""} para o recorde de uma temporada da ${infoLiga(c.ligaId).curto} (${alvo})`, falta, de: c.stats.gols, ate: alvo + 1, peso: 70 - falta * 3 });
+        continue;
+      }
+      if (r.pos === 1 || r.valor <= 0) continue;
+      const onde = r.titulo.replace(/^(Maiores artilheiros|Mais jogos|Maiores assistentes) d[oa] /, ""), da = r.chave.startsWith("sel-") ? "da" : "do";
+      const acima = r.pos ? r.lista[r.pos - 2] : r.lista.at(-1);
+      if (!acima || acima.eu) continue;
+      const falta = acima.valor - r.valor + 1, un = r.unidade === "gols" ? "gol" : r.unidade === "jogos" ? "jogo" : "assistência";
+      const plural = falta > 1 ? (un === "assistência" ? "assistências" : `${un}s`) : un;
+      const limite = r.unidade === "jogos" ? 12 : 8;
+      if (falta > limite) continue;
+      const texto = r.pos === 2 ? `${falta === 1 ? "Falta" : "Faltam"} ${falta} ${plural} para ser o ${r.unidade === "gols" ? "maior artilheiro" : r.unidade === "jogos" ? "jogador com mais jogos" : "maior assistente"} da história ${da} ${onde}`
+        : r.pos ? `${falta === 1 ? "Falta" : "Faltam"} ${falta} ${plural} para passar ${acima.nome} e ser o ${r.pos - 1}º da história ${da} ${onde}` : `${falta === 1 ? "Falta" : "Faltam"} ${falta} ${plural} para entrar no top ${r.lista.length} da história ${da} ${onde}`;
+      out.push({ icone: r.pos === 2 ? "🏅" : "📈", texto, falta, de: r.valor, ate: acima.valor + 1, peso: (r.pos === 2 ? 90 : r.pos ? 60 : 40) - falta * 2 });
+    }
+    const d = numerosDaCarreira(s);
+    for (const [k, un, ic, lim] of [["g", "gols", "⚽", 5], ["j", "jogos", "👟", 4]] as const) {
+      const passo = k === "g" ? 50 : 100, prox = (Math.floor(d[k] / passo) + 1) * passo, falta = prox - d[k];
+      if (d[k] >= 10 && falta <= lim) out.push({ icone: ic, texto: `${falta === 1 ? "Falta" : "Faltam"} ${falta} para o ${k === "g" ? "gol" : "jogo"} nº ${prox} da carreira`, falta, de: d[k] - (prox - passo), ate: passo, peso: (prox % 100 === 0 ? 65 : 45) - falta * 3 });
+    }
+    // artilharia da liga
+    if (c.semana > SEMANAS_PRE + 4 && c.stats.gols > 0) {
+      const feitas = c.semana - SEMANAS_PRE, lid = infoLiga(c.ligaId).id;
+      const outros = rankingDaLiga(pacote, lid, feitas, "g", 5);
+      const lider = outros[0], meu = c.stats.gols;
+      if (lider && meu > lider.valor) out.push({ icone: "🥇", texto: `Você lidera a artilharia da ${infoLiga(c.ligaId).curto}: ${meu - lider.valor} gol${meu - lider.valor > 1 ? "s" : ""} à frente de ${lider.nome}`, falta: 0, peso: 58 });
+      else if (lider && lider.valor - meu <= 3) { const atras = lider.valor - meu; out.push({ icone: "🎯", texto: atras === 0 ? `Artilharia: empatado com ${lider.nome} em ${meu} gols` : `Artilharia: ${atras} gol${atras > 1 ? "s" : ""} atrás de ${lider.nome} (${lider.valor})`, falta: atras, peso: 55 - atras * 4 }); }
+    }
+    // a música da torcida
+    const tv = c.torcidaViva?.[c.clubeId], jogos = c.jogosPorClube?.[c.clubeId] ?? 0, t = c.torcida ?? 50;
+    if (tv && !tv.musica && jogos >= 12 && t >= 70 && t < 80) out.push({ icone: "🎵", texto: `Torcida em ${Math.round(t)} de 80: falta pouco para ganhar uma música`, falta: 80 - t, de: t, ate: 80, peso: 50 - (80 - t) });
+  }
+  // seleção nesta semana
+  const conv = c.selecao?.conv?.[`${c.temporada}-${c.semana}`];
+  if (conv) out.push({ icone: "🎽", texto: "Convocado: esta semana tem jogo pela seleção", falta: 0, peso: 80 });
+  return out.sort((a, b) => b.peso - a.peso).slice(0, 3);
 }

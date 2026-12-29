@@ -17,7 +17,7 @@ import { totaisDaCarreira } from "./perfil-jogador.js";
 import { propostaPorIndicacao, janelaAberta } from "./transferencias.js";
 import { MARCA, type ContratoPatrocinio } from "./marcas.js";
 import { temFuncao } from "./vida-social.js";
-import { SEMANAS_PRE, noticia, registrarMarco, agendaDe, elencoAtual, ovr, semanaAbsJogo, ANO_INICIAL, parcasDe, jogoDaSemana, jogoCopaDaSemana, ehClassico, type Save, type ResumoTemporada } from "./jogo.js";
+import { SEMANAS_PRE, noticia, registrarMarco, celebrar, agendaDe, elencoAtual, ovr, semanaAbsJogo, ANO_INICIAL, parcasDe, jogoDaSemana, jogoCopaDaSemana, ehClassico, type Save, type ResumoTemporada } from "./jogo.js";
 import { valorBrl } from "./moeda.js";
 import { rankingDaLiga } from "./mundo.js";
 import { camisasDoMes, dividirCamisas, type PerfilCamisa } from "./camisas.js";
@@ -92,6 +92,7 @@ export function semanaDoClube(pacote: PacoteDados, s: Save, eventos: string[], i
   for (const m of ev.marcos) registrarMarco(s, { tipo: "clube", texto: m });
   if (v.papel === "capitao" && papelAntes !== "capitao") {
     const f = figurinhaEspecial(albumDe(c), "capitao", baseFigurinha(pacote, s), `Capitão do ${clube.nome}`);
+    celebrar(s, { id: `capitao-${c.clubeId}`, icone: "bracadeira", selo: "CAPITÃO", titulo: `A braçadeira do ${clube.nome} é sua`, texto: `O técnico escolheu, e o vestiário aplaudiu. ${j.apelido} vai entrar em campo na frente de todo mundo.`, cores: [clube.cores[0], clube.cores[1] ?? "#FFFFFF"], peso: 65 });
     if (f) eventos.push("Figurinha nova no álbum: Capitão!");
   }
   // ex-técnico que assumiu outro clube e quer o jogador (só com a janela aberta)
@@ -119,6 +120,9 @@ export function semanaDoClube(pacote: PacoteDados, s: Save, eventos: string[], i
     c.moral = clamp(c.moral + et.moral, 0, 100);
     eventos.push(...et.avisos);
     for (const n of et.noticias) noticia(s, n.tipo ?? "vida", n.titulo, n.texto);
+    const cor: [string, string] = [clube.cores[0], clube.cores[1] ?? "#FFFFFF"];
+    if (et.avisos.some((x) => x.startsWith("A torcida te batizou")) && tv.apelido) celebrar(s, { id: `apelido-${c.clubeId}`, icone: "estrela", selo: "A TORCIDA TE BATIZOU", titulo: `"${tv.apelido}"`, texto: `Nas arquibancadas do ${clube.nome} e nas redes, ninguém mais te chama pelo nome. Agora você é "${tv.apelido}".`, cores: cor, peso: 55 });
+    if (et.avisos.some((x) => x.includes("música")) && tv.musica) celebrar(s, { id: `musica-${c.clubeId}`, icone: "musica", selo: "MÚSICA DA TORCIDA", titulo: `O estádio inteiro canta para ${j.apelido}`, texto: `A torcida do ${clube.nome} estreou um canto só seu.`, versos: tv.musica.versos, cores: cor, peso: 70 });
     for (const m of et.marcos) registrarMarco(s, { tipo: "clube", texto: m });
   }
 }

@@ -21,19 +21,28 @@ export function blocoDelta(icone: string, nome: string, antes: number, depois: n
 }
 
 /** Categoria de uma linha de evento (para virar um cartão com ícone e cor). */
-interface Cat { ico: string; tom: "bom" | "ruim" | "neutro" | "ouro"; }
+interface Cat { ico: string; tom: "bom" | "ruim" | "neutro" | "ouro" | "premio"; }
 const REGRAS: [RegExp, Cat][] = [
+  // recompensas de verdade: sobem para "Conquistas da semana", em dourado
+  [/^Recorde|[Rr]ecordista|recorde/, { ico: "🏅", tom: "premio" }],
+  [/CAMPEÃO|[Cc]ampeão|[Tt]ítulo/, { ico: "🏆", tom: "premio" }],
+  [/Bola de Ouro|The Best|[Pp]rêmio|Artilheiro da|Craque da|Seleção FIFA/, { ico: "🏆", tom: "premio" }],
+  [/[Cc]onvocad|lista da seleção|[Ee]streia pela seleção/, { ico: "🎽", tom: "premio" }],
+  [/capitão|braçadeira/i, { ico: "🅒", tom: "premio" }],
+  [/[Íí]dolo|estátua|camisa aposentada/i, { ico: "🥇", tom: "premio" }],
+  [/música|te batizou|apelido/i, { ico: "📣", tom: "premio" }],
+  [/[Rr]elíquia|guardad[ao] no depósito|Camisa da estreia|Bola da estreia|Bola do|Camisa do|Placa/, { ico: "👕", tom: "premio" }],
+  [/Figurinha|figurinhas|[Pp]acote de figurinhas/, { ico: "🌟", tom: "premio" }],
+  [/[Cc]onquista|[Pp]otencial (sub|aument)|camisa mais vendida/i, { ico: "🏅", tom: "premio" }],
   [/^👍/, { ico: "👍", tom: "bom" }], [/^👎/, { ico: "👎", tom: "ruim" }],
-  [/CAMPEÃO|campeão|Campeão/, { ico: "🏆", tom: "ouro" }],
-  [/Melhor em campo|Seleção da|Seleção do mês|Craque|Figurinha/, { ico: "⭐", tom: "ouro" }],
+  [/Melhor em campo|Seleção da|Seleção do mês|Craque/, { ico: "⭐", tom: "bom" }],
   [/Lesão|lesão|machuc|gripe|Gripe/, { ico: "🩹", tom: "ruim" }],
   [/vermelho|Expulso/, { ico: "🟥", tom: "ruim" }], [/amarelo/, { ico: "🟨", tom: "neutro" }],
   [/Saiu de campo|substituído/, { ico: "🔁", tom: "neutro" }],
-  [/Proposta|proposta|quer você|quer te/, { ico: "✉️", tom: "ouro" }],
-  [/patrocínio|Patrocínio|Bônus|bônus|R\$/, { ico: "💰", tom: "bom" }],
+  [/Proposta|proposta|quer você|quer te/, { ico: "✉️", tom: "neutro" }],
+  [/patrocínio|Patrocínio|Bônus|bônus|R\$/, { ico: "💰", tom: "neutro" }],
   [/Na agenda/, { ico: "📅", tom: "neutro" }], [/Duelo|rival/, { ico: "⚔️", tom: "neutro" }],
-  [/[Tt]écnico|geladeira/, { ico: "📋", tom: "neutro" }], [/[Tt]orcida|música|apelido|faixa/i, { ico: "📣", tom: "bom" }],
-  [/capitão|braçadeira/i, { ico: "🅒", tom: "ouro" }], [/convocad|seleção/i, { ico: "🇧🇷", tom: "ouro" }],
+  [/[Tt]écnico|geladeira/, { ico: "📋", tom: "neutro" }], [/[Tt]orcida|faixa/i, { ico: "📣", tom: "bom" }],
   [/[Gg]ol/, { ico: "⚽", tom: "bom" }], [/[Ee]ntrevista|imprensa/, { ico: "🎤", tom: "neutro" }],
   [/[Nn]asceu|grávida|namoro|casamento|Casamento/, { ico: "❤️", tom: "bom" }],
   [/[Ff]orma|[Dd]omina|posição/, { ico: "📈", tom: "bom" }], [/Polêmica|polêmica/, { ico: "🔥", tom: "ruim" }],
@@ -41,8 +50,20 @@ const REGRAS: [RegExp, Cat][] = [
 ];
 export function catEvento(t: string): Cat { return REGRAS.find(([r]) => r.test(t))?.[1] ?? { ico: "•", tom: "neutro" }; }
 /** Lista de eventos da semana como cartões (tira o emoji do começo, que vira o ícone). */
-export function cartoesEventos(eventos: string[]): string {
-  return `<div class="cartoes-ev">${eventos.map((e) => { const c = catEvento(e), txt = e.replace(/^(👍|👎)\s*/, ""); return `<div class="cev ${c.tom}"><span class="cev-ico">${c.ico}</span><span>${esc(txt)}</span></div>`; }).join("")}</div>`;
+export function cartoesEventos(eventos: string[], parte: "tudo" | "premios" | "resto" = "tudo"): string {
+  const vistos = new Set<string>(), lista = eventos.filter((e) => !vistos.has(e) && vistos.add(e));
+  const card = (e: string) => { const c = catEvento(e), txt = e.replace(/^(👍|👎)\s*/, ""); return `<div class="cev ${c.tom}"><span class="cev-ico">${c.ico}</span><span>${esc(txt)}</span></div>`; };
+  const premios = lista.filter((e) => catEvento(e).tom === "premio"), resto = lista.filter((e) => catEvento(e).tom !== "premio");
+  // o que importa primeiro (lesão, expulsão, coisa boa da semana); o resto recolhido quando é muita coisa
+  const peso = (e: string) => ({ ruim: 0, bom: 1, ouro: 1, neutro: 2 } as Record<string, number>)[catEvento(e).tom] ?? 2;
+  const ord = [...resto].sort((a, b) => peso(a) - peso(b));
+  const visiveis = ord.length > 4 ? ord.slice(0, 3) : ord, escondidos = ord.length > 4 ? ord.slice(3) : [];
+  if (parte === "premios") return premios.length ? `<section class="conq-semana"><p class="rotulo">🏅 Conquistas da semana</p><div class="cartoes-ev">${premios.map(card).join("")}</div></section>` : "";
+  if (parte === "resto") return `${visiveis.length ? `<p class="rotulo" style="margin-top:14px">Avisos</p><div class="cartoes-ev">${visiveis.map(card).join("")}</div>` : ""}
+    ${escondidos.length ? `<details class="outros-av"><summary>Outros ${escondidos.length} avisos</summary><div class="cartoes-ev">${escondidos.map(card).join("")}</div></details>` : ""}`;
+  return `${premios.length ? `<section class="conq-semana"><p class="rotulo">🏅 Conquistas da semana</p><div class="cartoes-ev">${premios.map(card).join("")}</div></section>` : ""}
+    ${visiveis.length ? `<div class="cartoes-ev">${visiveis.map(card).join("")}</div>` : ""}
+    ${escondidos.length ? `<details class="outros-av"><summary>Outros ${escondidos.length} avisos</summary><div class="cartoes-ev">${escondidos.map(card).join("")}</div></details>` : ""}`;
 }
 
 /** Efeitos de uma escolha em ícones (moral, fama, torcida, técnico, dinheiro...). */

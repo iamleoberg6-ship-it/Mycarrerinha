@@ -2346,3 +2346,18 @@ teste("Reabrir o save no meio da temporada não zera a tabela, e nenhum sorteio 
     for (const linha of readFileSync(`src/${arq}`, "utf8").split("\n")) if (/\.sort\(\([\w, ]*\)\s*=>[^)]*\b\w+\.(next|chance|normal|range)\(/.test(linha)) assert.fail(`sorteio dentro de sort em ${arq}: ${linha.trim().slice(0, 80)}`);
   }
 });
+teste("Comemorações: entram na fila uma vez, a mais importante primeiro, e a Semana mostra no máximo três metas", () => {
+  const r = criarJogador({ nome: "Teste Festa", pais: "BRA", familia: "media", formacao: "escolinha", alturaCm: 180, pe: "direito", posicao: "ATA", semente: "festa" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "festa");
+  jogoMod.celebrar(s, { id: "a", icone: "bola", selo: "GOL 50", titulo: "50 gols", texto: "", peso: 30 });
+  jogoMod.celebrar(s, { id: "b", icone: "taca", selo: "TÍTULO", titulo: "Campeão", texto: "", peso: 80 });
+  jogoMod.celebrar(s, { id: "a", icone: "bola", selo: "GOL 50", titulo: "50 gols", texto: "", peso: 30 });
+  assert.deepEqual(s.carreira.celebracoes!.map((x) => x.id), ["b", "a"]);
+  jogoMod.celebracaoVista(s, "b");
+  jogoMod.celebrar(s, { id: "b", icone: "taca", selo: "TÍTULO", titulo: "Campeão", texto: "", peso: 80 });
+  assert.deepEqual(s.carreira.celebracoes!.map((x) => x.id), ["a"], "o que já foi visto não volta");
+  for (let w = 0; w < SEMANAS_TEMPORADA * 3; w++) { semanaAutomatica(pacote, s); assert.ok(jogoMod.metasNaMira(pacote, s).length <= 3); }
+  const n = jogoMod.numerosDaCarreira(s), h = s.carreira.historico.filter((t) => !t.fase);
+  assert.equal(n.g, h.reduce((a, t) => a + t.gols, 0) + s.carreira.stats.gols);
+});
