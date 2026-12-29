@@ -2384,3 +2384,17 @@ teste("Rostos realistas: ids únicos, pele e cor de cabelo válidas, e o retrato
   assert.ok(svgFoto({ aparencia: ap }).includes("<image"), "retrato com a foto");
   assert.ok(!svgFoto({ aparencia: ap, soCabeca: true }).includes("<image"), "a cabeça do corpo desenhado continua desenhada");
 });
+teste("Metas da temporada: o jogo propõe, a pessoa escolhe até três, e no fim da temporada vem o bônus ou a cobrança", () => {
+  const r = criarJogador({ nome: "Teste Meta", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "metas-t" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "metas-t");
+  while (s.carreira.formacao || s.carreira.fase) semanaAutomatica(pacote, s);
+  const mt = jogoMod.metasDaTemporada(pacote, s)!;
+  assert.ok(mt && mt.ofertas.length >= 4);
+  for (const m of mt.ofertas) jogoMod.escolherMeta(pacote, s, m.id);
+  assert.equal(mt.escolhidas.length, 3, "no máximo três");
+  const t = s.carreira.temporada, eventos: string[] = [];
+  while (s.carreira.temporada === t) { const res = semanaAutomatica(pacote, s); eventos.push(...(res?.eventos ?? [])); }
+  assert.ok(eventos.some((e) => /Meta (cumprida|não cumprida)/.test(e)), "avaliou as metas");
+  assert.ok(jogoMod.metasDaTemporada(pacote, s)!.t === s.carreira.temporada && !jogoMod.metasDaTemporada(pacote, s)!.escolhidas.length, "temporada nova, metas novas");
+});

@@ -83,7 +83,7 @@ import { artilheirosDaSelecao } from "../../src/artilheiros";
 import { trocasDeTecnicoEm, lesoesDaTemporada } from "../../src/mundo";
 import { celebracaoHtml } from "./celebracao";
 import { corpoEscudo } from "../visual/escudos";
-import { celebracaoVista, numerosDaCarreira, metasNaMira } from "../../src/jogo";
+import { celebracaoVista, numerosDaCarreira, metasNaMira, metasDaTemporada, escolherMeta } from "../../src/jogo";
 import { NOME_ESTILO, formacaoDoTecnico, vagasNaFormacao, DESC_FORMACAO } from "../../src/tecnicos";
 import { infoClube, idClube, idSelecao, mundo, nacionalidadeDe, baseDoClube, nivelDaBase, historicoDe, ondeJoga, rankingDaLiga, statsDaLinha, janelaDoMundo, janelasFeitas, agentesLivres, selecaoDaRodada, selecaoDoMes, type Negocio, type Selecionado } from "../../src/mundo";
 import { statsAte } from "../../src/estatisticas";
@@ -370,7 +370,7 @@ function telaSemana(s: Save): string {
   const focos: [Grupo, string][] = [["fisico", "Físico"], ["tecnico", "Técnico"], ["tatico", "Tático"]];
   const ints: [Intensidade, string][] = [["leve", "Leve"], ["normal", "Normal"], ["alta", "Puxado"]];
   const acoesDisp = (Object.keys(ACOES) as Acao[]).filter((a) => a !== "video" || jogo);
-  const conquistasHtml = cardConquista(s), miraHtml = cardNaMira(s);
+  const conquistasHtml = cardConquista(s), miraHtml = cardMetas(s) + cardNaMira(s);
   const pend = [cardEmpresario(s), cardAnuncio(s), cardPatrocinio(s), cardEvento(s), cardAgenda(s), cardNumero(s), cardConvites(s), cardSugestao(s), cardNegocioMidia(s), nProp ? `<button class="painel aviso-mercado" data-aba="mercado"><span>📩</span><span><b>${nProp} ${nProp === 1 ? "proposta" : "propostas"} na mesa</b><small>${jan ? `Janela aberta até a semana ${jan.fim + 1}` : "Responda antes que expire"} · tocar para ver ›</small></span></button>` : ""].filter((x) => x.trim());
   nPendencias = pend.length;
   const rotuloJogar = jc && escQ !== "lesionado" ? (aba === "semana" ? "Ir para o jogo de quarta" : "Jogo de quarta") : jogo && escPrev !== "lesionado" ? (aba === "semana" ? "Ir para o jogo" : "Jogar") : (aba === "semana" ? "Fechar a semana" : "Fechar semana");
@@ -431,6 +431,13 @@ function cardNaMira(s: Save): string {
   const m = metasNaMira(pacote, s);
   if (!m.length) return "";
   return `<section class="painel na-mira"><p class="rotulo">🎯 Na mira</p>${m.map((x) => `<div class="mira-linha"><span class="mira-ico">${x.icone}</span><div><b>${esc(x.texto)}</b>${x.de !== undefined && x.ate ? `<i class="mira-barra"><i style="width:${Math.max(4, Math.min(100, (x.de / x.ate) * 100))}%"></i></i>` : ""}</div></div>`).join("")}</section>`;
+}
+/** Começo da temporada: a pessoa escolhe até três metas (o jogo propõe conforme o momento dela). */
+function cardMetas(s: Save): string {
+  const mt = metasDaTemporada(pacote, s), c = s.carreira;
+  if (!mt || c.semana > SEMANAS_PRE + 3 || mt.escolhidas.length >= 3) return "";
+  return `<section class="painel metas-temp"><p class="rotulo">🎯 Metas da temporada ${ANO_INICIAL + c.temporada}</p><p class="sub" style="margin:2px 0 8px">Escolha até três. Cumprir dá fama, torcida e bônus; falhar vira cobrança. ${mt.escolhidas.length}/3 escolhidas.</p>
+    <div class="metas-ops">${mt.ofertas.map((m) => { const on = mt.escolhidas.some((x) => x.id === m.id); return `<button class="meta-op${on ? " ativo" : ""}" data-meta="${esc(m.id)}" aria-pressed="${on}"><b>${esc(m.texto)}</b>${m.dificil ? `<small>difícil · vale o dobro</small>` : ""}</button>`; }).join("")}</div></section>`;
 }
 function cardConquista(s: Save): string {
   const n = s.conquistasNovas ?? [];
@@ -3246,11 +3253,12 @@ function mostrarResumo(r: ResumoSemana) {
 
 // ------------------------------------------------------------------ eventos
 document.addEventListener("click", (ev) => {
-  const b = (ev.target as Element).closest<HTMLElement>("[data-rvlista],[data-rvano],[data-acao],[data-chat],[data-cena],[data-oca],[data-subvida],[data-parca],[data-afastar],[data-luxo],[data-vender-luxo],[data-hobby],[data-curso],[data-doacao],[data-staff],[data-tratar],[data-operar],[data-emp],[data-decide],[data-franq],[data-emp-pedido],[data-album],[data-ampliar-pag],[data-fechar-fig],[data-abrir-album],[data-fechar-album],[data-abrir-pacote],[data-revelar-pacote],[data-colar-pacote],[data-perfil-clube],[data-fechar-clube],[data-abrir],[data-inv],[data-bolsa],[data-propneg],[data-assessor],[data-post],[data-pauta],[data-retro],[data-retro-ir],[data-evo],[data-subjog],[data-subimp],[data-filho],[data-nomefilho],[data-subtab],[data-outras],[data-fnot],[data-relabre],[data-assinar],[data-foco],[data-int],[data-dia],[data-aba],[data-decidir],[data-pen],[data-prop],[data-agente],[data-agente-iniciar],[data-agente-resp],[data-ag-abrir],[data-ag-fechar],[data-ag-ord],[data-cons],[data-cons-iniciar],[data-evento],[data-vida],[data-patro],[data-negoc],[data-aumento],[data-vis],[data-ap],[data-abaap],[data-traje],[data-tarea],[data-tat],[data-tat-remover],[data-sair],[data-trofeu],[data-camisa],[data-rel],[data-tpos],[data-pedir-funcao],[data-mudapos],[data-sug],[data-caminho],[data-cidade],[data-convite],[data-num],[data-num-manter],[data-cel],[data-fav],[data-fam],[data-bliga],[data-bclube],[data-curtir],[data-nam],[data-vtab],[data-bbase],[data-hist],[data-irmao],[data-parente],[data-mulher],[data-ex],[data-filhoperf],[data-vmerc],[data-janela],[data-fjanela],[data-vsel],[data-semsub],[data-moeda]");
+  const b = (ev.target as Element).closest<HTMLElement>("[data-rvlista],[data-rvano],[data-acao],[data-chat],[data-cena],[data-oca],[data-subvida],[data-parca],[data-afastar],[data-luxo],[data-vender-luxo],[data-hobby],[data-curso],[data-doacao],[data-staff],[data-tratar],[data-operar],[data-emp],[data-decide],[data-franq],[data-emp-pedido],[data-album],[data-ampliar-pag],[data-fechar-fig],[data-abrir-album],[data-fechar-album],[data-abrir-pacote],[data-revelar-pacote],[data-colar-pacote],[data-perfil-clube],[data-fechar-clube],[data-abrir],[data-inv],[data-bolsa],[data-meta],[data-propneg],[data-assessor],[data-post],[data-pauta],[data-retro],[data-retro-ir],[data-evo],[data-subjog],[data-subimp],[data-filho],[data-nomefilho],[data-subtab],[data-outras],[data-fnot],[data-relabre],[data-assinar],[data-foco],[data-int],[data-dia],[data-aba],[data-decidir],[data-pen],[data-prop],[data-agente],[data-agente-iniciar],[data-agente-resp],[data-ag-abrir],[data-ag-fechar],[data-ag-ord],[data-cons],[data-cons-iniciar],[data-evento],[data-vida],[data-patro],[data-negoc],[data-aumento],[data-vis],[data-ap],[data-abaap],[data-traje],[data-tarea],[data-tat],[data-tat-remover],[data-sair],[data-trofeu],[data-camisa],[data-rel],[data-tpos],[data-pedir-funcao],[data-mudapos],[data-sug],[data-caminho],[data-cidade],[data-convite],[data-num],[data-num-manter],[data-cel],[data-fav],[data-fam],[data-bliga],[data-bclube],[data-curtir],[data-nam],[data-vtab],[data-bbase],[data-hist],[data-irmao],[data-parente],[data-mulher],[data-ex],[data-filhoperf],[data-vmerc],[data-janela],[data-fjanela],[data-vsel],[data-semsub],[data-moeda]");
   if (!b) return;
   const d = b.dataset;
   if (d.agAbrir !== undefined || d.agFechar !== undefined || d.agOrd !== undefined) { agirAgentesDialog(d); return; }
   if (d.bolsa !== undefined) { agirCorretora(d); return; }
+  if (d.meta && save) { escolherMeta(pacote, save, d.meta); salvar(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (d.assinar) {
     const dados = ler<DadosCriacao>(CHAVE_JOGADOR)!;
     dados.aparencia = aparenciaCompat(dados.aparencia);

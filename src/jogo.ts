@@ -228,7 +228,7 @@ export interface Carreira {
   suspensaoEstadual?: number; statsEstadual?: { jogos: number; gols: number; assist: number; notas: number[] };
   tabelaAnterior?: TabelaReal;
   /** tabela final real de cada temporada (decide acesso e rebaixamento no mundo) e a primeira temporada com a pirâmide valendo */
-  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; /** fila de comemorações para a tela inteira e as que já foram vistas */ celebracoes?: Celebracao[]; celebradas?: string[]; /** avisos que nasceram fora da semana (convocação) e entram no próximo resumo */ avisosPendentes?: string[]; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
+  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; /** fila de comemorações para a tela inteira e as que já foram vistas */ celebracoes?: Celebracao[]; celebradas?: string[]; /** avisos que nasceram fora da semana (convocação) e entram no próximo resumo */ avisosPendentes?: string[]; /** metas da temporada escolhidas pela pessoa */ metasTemp?: MetasTemporada; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
   /** liga do clube atual (saves antigos: Série A) */
   ligaId?: string;
   /** comissão acordada com o agente do banco (sem ela, vale a de referência) e conversa de comissão em aberto */
@@ -2835,6 +2835,7 @@ function fecharTemporada(pacote: PacoteDados, s: Save, eventos: string[]): Resum
   { const st = c.stats, media = st.notas.length ? st.notas.reduce((a, b) => a + b, 0) / st.notas.length : 0;
     const vs = viradaSuperacao(superacaoDe(c), { idade: j.idade, curva: curvaDoJogador(j, s.semente), jogos: st.jogos, media, premios: 0, ano: ANO_INICIAL + c.temporada, sorte: rngDe(s, "pot-tardio").next() });
     subirPotencial(j, vs.subiu); ev.push(...vs.avisos); superacaoDe(c).recusou = []; }
+  avaliarMetasTemporada(pacote, s, ev);
   // a cerimônia do fim da temporada: os troféus e prêmios, um por um
   if (!c.fase && (r.titulo || (r.premios ?? []).length)) {
     const lista = [...new Set(r.premios ?? [])], liga = infoLiga(c.ligaId).curto;
@@ -3323,8 +3324,92 @@ export function metasNaMira(pacote: PacoteDados, s: Save): Meta[] {
     const tv = c.torcidaViva?.[c.clubeId], jogos = c.jogosPorClube?.[c.clubeId] ?? 0, t = c.torcida ?? 50;
     if (tv && !tv.musica && jogos >= 12 && t >= 70 && t < 80) out.push({ icone: "🎵", texto: `Torcida em ${Math.round(t)} de 80: falta pouco para ganhar uma música`, falta: 80 - t, de: t, ate: 80, peso: 50 - (80 - t) });
   }
+  // as metas que a pessoa escolheu para a temporada: sempre na mira
+  for (const m of c.metasTemp?.t === c.temporada ? c.metasTemp.escolhidas : []) {
+    const p = progressoMeta(s, m), num = m.tipo === "gols" || m.tipo === "assist" || m.tipo === "titular";
+    out.push({ icone: p.ok ? "✅" : "🎯", texto: `${p.ok ? "Cumprida" : "Meta"}: ${m.texto} (${p.texto})`, falta: Math.max(0, p.alvo - p.atual), ...(num ? { de: p.atual, ate: p.alvo } : {}), peso: p.ok ? 30 : 75 });
+  }
   // seleção nesta semana
   const conv = c.selecao?.conv?.[`${c.temporada}-${c.semana}`];
   if (conv) out.push({ icone: "🎽", texto: "Convocado: esta semana tem jogo pela seleção", falta: 0, peso: 80 });
-  return out.sort((a, b) => b.peso - a.peso).slice(0, 3);
+  return out.sort((a, b) => b.peso - a.peso).slice(0, 4);
+}
+
+// ------------------------------------------------------------------ metas da temporada (a pessoa escolhe)
+export type TipoMetaTemp = "gols" | "assist" | "titular" | "nota" | "posicao" | "titulo" | "selecao";
+export interface MetaTemp { id: string; tipo: TipoMetaTemp; alvo: number; texto: string; dificil?: boolean }
+export interface MetasTemporada { t: number; ofertas: MetaTemp[]; escolhidas: MetaTemp[]; convIni: number; avaliadas?: boolean }
+/** As metas que a pessoa pode escolher nesta temporada: o jogo propõe, conforme o momento da carreira, e ela escolhe até três. */
+export function metasDaTemporada(pacote: PacoteDados, s: Save): MetasTemporada | undefined {
+  const c = s.carreira, j = s.jogador;
+  if (c.fase || c.formacao || c.encerrada || c.mercado?.semClube) return undefined;
+  if (c.metasTemp?.t === c.temporada) return c.metasTemp;
+  const ult = c.historico.filter((h) => !h.fase && h.jogos >= 10).at(-1), o = ovr(j), forca = mundo(pacote).clube[idClube(c.clubeId)]?.forca ?? 70;
+  const ofensivo = ["ATA", "PON", "MEI"].includes(j.posicao);
+  const golsBase = ult ? ult.gols : Math.round((o - 55) * (j.posicao === "ATA" ? 0.5 : j.posicao === "PON" ? 0.3 : j.posicao === "MEI" ? 0.2 : 0.06));
+  const assBase = ult ? ult.assist : Math.round((o - 55) * (["MEI", "PON"].includes(j.posicao) ? 0.3 : 0.12));
+  const posAtual = ult?.posicao ?? Math.max(1, Math.round(20 - (forca - 60) / 2));
+  const ofertas: MetaTemp[] = [];
+  const add = (m: Omit<MetaTemp, "id">) => ofertas.push({ id: `${m.tipo}-${m.alvo}`, ...m });
+  if (ofensivo) add({ tipo: "gols", alvo: Math.max(3, Math.round(golsBase * 1.15 + 2)), texto: "" });
+  add({ tipo: "assist", alvo: Math.max(2, Math.round(assBase * 1.15 + 1)), texto: "" });
+  add({ tipo: "titular", alvo: Math.min(34, Math.max(12, (ult?.jogos ?? 15) + 4)), texto: "" });
+  add({ tipo: "nota", alvo: Math.min(8, Math.round(((ult?.nota ?? 6.6) + 0.2) * 10) / 10), texto: "" });
+  add({ tipo: "posicao", alvo: Math.max(1, Math.min(18, posAtual - 2)), texto: "" });
+  if (forca >= 76 || posAtual <= 3) add({ tipo: "titulo", alvo: 1, texto: "", dificil: true });
+  if (o >= 74 && j.idade >= 18) add({ tipo: "selecao", alvo: 1, texto: "", dificil: (c.selecao?.convocacoes ?? 0) === 0 });
+  for (const m of ofertas) m.texto = textoMeta(m, infoLiga(c.ligaId).curto);
+  c.metasTemp = { t: c.temporada, ofertas, escolhidas: [], convIni: c.selecao?.convocacoes ?? 0 };
+  return c.metasTemp;
+}
+export function textoMeta(m: MetaTemp, liga: string): string {
+  switch (m.tipo) {
+    case "gols": return `Fazer ${m.alvo} gols na ${liga}`;
+    case "assist": return `Dar ${m.alvo} assistências na ${liga}`;
+    case "titular": return `Começar ${m.alvo} jogos como titular`;
+    case "nota": return `Terminar com nota média ${m.alvo.toFixed(1)} ou mais`;
+    case "posicao": return m.alvo === 1 ? `Terminar em 1º na ${liga}` : `Terminar entre os ${m.alvo} primeiros da ${liga}`;
+    case "titulo": return `Ser campeão da ${liga}`;
+    case "selecao": return "Ser convocado para a seleção";
+  }
+}
+/** Onde está cada meta agora: o número atual e o alvo. */
+export function progressoMeta(s: Save, m: MetaTemp): { atual: number; alvo: number; ok: boolean; texto: string } {
+  const c = s.carreira, notas = c.stats.notas, media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0;
+  const pos = ordenar(c.tabela).findIndex((t) => t.clube === c.clubeId) + 1;
+  switch (m.tipo) {
+    case "gols": return { atual: c.stats.gols, alvo: m.alvo, ok: c.stats.gols >= m.alvo, texto: `${c.stats.gols} de ${m.alvo}` };
+    case "assist": return { atual: c.stats.assist, alvo: m.alvo, ok: c.stats.assist >= m.alvo, texto: `${c.stats.assist} de ${m.alvo}` };
+    case "titular": return { atual: c.stats.titular, alvo: m.alvo, ok: c.stats.titular >= m.alvo, texto: `${c.stats.titular} de ${m.alvo}` };
+    case "nota": return { atual: media, alvo: m.alvo, ok: notas.length >= 12 && media >= m.alvo, texto: notas.length ? `média ${media.toFixed(2)}` : "sem jogos ainda" };
+    case "posicao": case "titulo": { const alvo = m.tipo === "titulo" ? 1 : m.alvo; return { atual: pos, alvo, ok: pos > 0 && pos <= alvo, texto: pos ? `hoje em ${pos}º` : "–" }; }
+    case "selecao": { const n = (c.selecao?.convocacoes ?? 0) - (c.metasTemp?.convIni ?? 0); return { atual: n, alvo: 1, ok: n >= 1, texto: n ? "convocado!" : "ainda não" }; }
+  }
+}
+/** Escolhe (ou tira) uma meta; até três. */
+export function escolherMeta(pacote: PacoteDados, s: Save, id: string): { ok: boolean; msg?: string } {
+  const mt = metasDaTemporada(pacote, s);
+  if (!mt) return { ok: false };
+  const i = mt.escolhidas.findIndex((x) => x.id === id);
+  if (i >= 0) { if (s.carreira.semana > SEMANAS_PRE + 3) return { ok: false, msg: "A temporada já começou: a meta ficou." }; mt.escolhidas.splice(i, 1); return { ok: true }; }
+  if (mt.escolhidas.length >= 3) return { ok: false, msg: "Até três metas por temporada." };
+  const m = mt.ofertas.find((x) => x.id === id);
+  if (!m) return { ok: false };
+  mt.escolhidas.push(m);
+  return { ok: true };
+}
+/** Fim da temporada: quem cumpriu ganha fama, torcida e um bônus; quem não cumpriu ouve a cobrança (moral cai um pouco). */
+function avaliarMetasTemporada(pacote: PacoteDados, s: Save, eventos: string[]) {
+  const c = s.carreira, mt = c.metasTemp;
+  if (!mt || mt.t !== c.temporada || mt.avaliadas || !mt.escolhidas.length) return;
+  mt.avaliadas = true;
+  const feitas = mt.escolhidas.filter((m) => progressoMeta(s, m).ok), falhas = mt.escolhidas.filter((m) => !progressoMeta(s, m).ok);
+  for (const m of feitas) {
+    const peso = m.dificil ? 2 : 1, bonus = Math.round(c.salario * 0.5 * peso);
+    c.fama = clamp(c.fama + 2 * peso, 0, 100); c.torcida = clamp((c.torcida ?? 50) + 3 * peso, 0, 100); s.casa.saldo += bonus;
+    eventos.push(`Meta cumprida: ${m.texto}! Bônus de ${valorBrl(bonus)}.`);
+  }
+  for (const m of falhas) { c.moral = clamp(c.moral - 3, 0, 100); eventos.push(`👎 Meta não cumprida: ${m.texto}.`); }
+  if (feitas.length) celebrar(s, { id: `metas-${ANO_INICIAL + c.temporada}`, icone: "estrela", selo: feitas.length === mt.escolhidas.length ? "TODAS AS METAS" : "METAS CUMPRIDAS", titulo: feitas.length === mt.escolhidas.length ? "Você prometeu e entregou" : `${feitas.length} de ${mt.escolhidas.length} metas cumpridas`, texto: "O que você se propôs no começo do ano virou realidade.", itens: feitas.map((m) => m.texto), cores: coresClube(pacote, c.clubeId), peso: 58 });
+  if (falhas.length && !feitas.length) noticia(s, "polemica", `${s.jogador.apelido} fica devendo`, `No começo do ano ele mirou alto: ${falhas.map((m) => m.texto.toLowerCase()).join("; ")}. Não veio. A torcida espera mais na próxima temporada.`);
 }

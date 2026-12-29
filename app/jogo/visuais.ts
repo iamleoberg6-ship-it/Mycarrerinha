@@ -24,6 +24,7 @@ export function blocoDelta(icone: string, nome: string, antes: number, depois: n
 interface Cat { ico: string; tom: "bom" | "ruim" | "neutro" | "ouro" | "premio"; }
 const REGRAS: [RegExp, Cat][] = [
   // recompensas de verdade: sobem para "Conquistas da semana", em dourado
+  [/^Meta cumprida/, { ico: "🎯", tom: "premio" }],
   [/^Recorde|[Rr]ecordista|recorde/, { ico: "🏅", tom: "premio" }],
   [/CAMPEÃO|[Cc]ampeão|[Tt]ítulo/, { ico: "🏆", tom: "premio" }],
   [/Bola de Ouro|The Best|[Pp]rêmio|Artilheiro da|Craque da|Seleção FIFA/, { ico: "🏆", tom: "premio" }],
