@@ -2398,3 +2398,17 @@ teste("Metas da temporada: o jogo propõe, a pessoa escolhe até três, e no fim
   assert.ok(eventos.some((e) => /Meta (cumprida|não cumprida)/.test(e)), "avaliou as metas");
   assert.ok(jogoMod.metasDaTemporada(pacote, s)!.t === s.carreira.temporada && !jogoMod.metasDaTemporada(pacote, s)!.escolhidas.length, "temporada nova, metas novas");
 });
+teste("Grandes decisões: no máximo três por temporada, a escolha tem efeito na hora e a consequência volta depois", () => {
+  const r = criarJogador({ nome: "Teste Dilema", pais: "BRA", familia: "media", formacao: "base_grande", alturaCm: 181, pe: "direito", posicao: "ATA", semente: "dil-t" });
+  const dados = { resultado: r, aparencia: {}, clube: "FLA" };
+  const s = novoJogo(pacote, dados, ofertasDeBase(pacote, dados)[0].clubeId, "dil-t");
+  for (let w = 0; w < SEMANAS_TEMPORADA * 6; w++) semanaAutomatica(pacote, s);
+  const f = s.carreira.dilemas?.feitos ?? [];
+  assert.ok(f.length >= 3, `houve decisões (${f.length})`);
+  for (const t of new Set(f.map((x) => x.t))) assert.ok(f.filter((x) => x.t === t).length <= 3);
+  // escolha manual: efeito na hora
+  s.carreira.dilema = { id: "festa", ab: 0, titulo: "t", texto: "x", opcoes: [{ id: "ir", rotulo: "Ir", resumo: "" }, { id: "ficar", rotulo: "Ficar", resumo: "" }] };
+  const moral = s.carreira.moral; s.carreira.moral = Math.min(moral, 80);
+  const res = jogoMod.escolherDilema(pacote, s, "ir");
+  assert.ok(res && s.carreira.moral > Math.min(moral, 80) && !s.carreira.dilema);
+});

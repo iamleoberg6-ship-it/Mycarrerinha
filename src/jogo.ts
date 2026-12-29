@@ -228,7 +228,7 @@ export interface Carreira {
   suspensaoEstadual?: number; statsEstadual?: { jogos: number; gols: number; assist: number; notas: number[] };
   tabelaAnterior?: TabelaReal;
   /** tabela final real de cada temporada (decide acesso e rebaixamento no mundo) e a primeira temporada com a pirâmide valendo */
-  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; /** fila de comemorações para a tela inteira e as que já foram vistas */ celebracoes?: Celebracao[]; celebradas?: string[]; /** avisos que nasceram fora da semana (convocação) e entram no próximo resumo */ avisosPendentes?: string[]; /** metas da temporada escolhidas pela pessoa */ metasTemp?: MetasTemporada; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
+  tabelasReais?: TabelasReais; /** os jogos de liga do seu time como aconteceram: minutos, gols e passes dos colegas */ jogosReais?: JogosReais; piramideDesde?: number; avisosCopa?: Record<string, string>; /** fila de comemorações para a tela inteira e as que já foram vistas */ celebracoes?: Celebracao[]; celebradas?: string[]; /** avisos que nasceram fora da semana (convocação) e entram no próximo resumo */ avisosPendentes?: string[]; /** metas da temporada escolhidas pela pessoa */ metasTemp?: MetasTemporada; /** a grande decisão esperando resposta, as já tomadas e as consequências marcadas */ dilema?: Dilema; dilemas?: { feitos: { t: number; id: string; opcao: string }[]; consequencias: Consequencia[]; ultimo?: number }; meioSemana?: { semana: number; resumo: ResumoPartida; participacao: Participacao; nota: number; eventos: string[] };
   /** liga do clube atual (saves antigos: Série A) */
   ligaId?: string;
   /** comissão acordada com o agente do banco (sem ela, vale a de referência) e conversa de comissão em aberto */
@@ -1864,6 +1864,7 @@ export function concluirSemana(pacote: PacoteDados, s: Save, plano: Plano, parti
   checarRecordes(pacote, s, eventos);
   if (!fim) { noticiasDeLesao(pacote, s, eventos); demissaoNoMeio(pacote, s, eventos); }
   if (!fim && !c.formacao) marcasRedondas(pacote, s, numeros0);
+  if (!fim) semanaDilemas(pacote, s, eventos);
   return {
     ...(jogo && rodadaJogos.length ? { rodada: { rodada: jogo.rodada, jogos: rodadaJogos } } : {}),
     rotulo, escalacao: partida?.escalacao ?? (c.semana - 1 < SEMANAS_PRE ? "semJogo" : "fora"), partida: resumoPartida, ...(quarta ? { copa: quarta.resumo } : {}),
@@ -3158,6 +3159,7 @@ export function planoAutomatico(s: Save): Plano {
 }
 /** Joga uma semana inteira sem interface, escolhendo a primeira opção de cada decisão. */
 export function semanaAutomatica(pacote: PacoteDados, s: Save, decidirMercado = true): ResumoSemana {
+  if (s.carreira.dilema) { const d = s.carreira.dilema; escolherDilema(pacote, s, rngDe(s, "auto-dilema").pick(d.opcoes).id); }
   sincronizar(pacote, s);
   if (decidirMercado) { decidirAutomatico(pacote, s); decidirCaminhoAutomatico(pacote, s); }
   if (s.carreira.escolhaNumero) numeroAutomatico(pacote, s);
@@ -3412,4 +3414,130 @@ function avaliarMetasTemporada(pacote: PacoteDados, s: Save, eventos: string[]) 
   for (const m of falhas) { c.moral = clamp(c.moral - 3, 0, 100); eventos.push(`👎 Meta não cumprida: ${m.texto}.`); }
   if (feitas.length) celebrar(s, { id: `metas-${ANO_INICIAL + c.temporada}`, icone: "estrela", selo: feitas.length === mt.escolhidas.length ? "TODAS AS METAS" : "METAS CUMPRIDAS", titulo: feitas.length === mt.escolhidas.length ? "Você prometeu e entregou" : `${feitas.length} de ${mt.escolhidas.length} metas cumpridas`, texto: "O que você se propôs no começo do ano virou realidade.", itens: feitas.map((m) => m.texto), cores: coresClube(pacote, c.clubeId), peso: 58 });
   if (falhas.length && !feitas.length) noticia(s, "polemica", `${s.jogador.apelido} fica devendo`, `No começo do ano ele mirou alto: ${falhas.map((m) => m.texto.toLowerCase()).join("; ")}. Não veio. A torcida espera mais na próxima temporada.`);
+}
+
+// ------------------------------------------------------------------ grandes decisões (2 a 4 por temporada, com consequência depois)
+export interface OpcaoDilema { id: string; rotulo: string; resumo: string }
+export interface Dilema { id: string; titulo: string; texto: string; opcoes: OpcaoDilema[]; ab: number; adv?: string }
+interface Consequencia { ab: number; dilema: string; opcao: string; adv?: string }
+const DILEMAS_POR_TEMPORADA = 3;
+/** Temporadas até a mesma decisão poder voltar. */
+const INTERVALO_DILEMA: Record<string, number> = { apostas: 4, renovar: 2, vestiario: 2, mentor: 3 };
+/** Cada grande decisão: quando aparece, o que acontece na hora e o que volta semanas depois. */
+const DILEMAS: { id: string; cond: (pacote: PacoteDados, s: Save) => boolean; montar: (pacote: PacoteDados, s: Save) => Omit<Dilema, "ab" | "id"> }[] = [
+  { id: "infiltracao",
+    cond: (pacote, s) => { const j = jogoDaSemana(s); return s.carreira.lesao >= 1 && s.carreira.lesao <= 3 && !!j && ehClassico(pacote, j.casa, j.fora); },
+    montar: (pacote, s) => { const j = jogoDaSemana(s)!, adv = infoClube(pacote, j.adversario)?.nome ?? "o rival"; return { adv: j.adversario, titulo: `Clássico contra o ${adv}, e você machucado`,
+      texto: `O departamento médico diz que dá para jogar com infiltração. Ninguém garante como o músculo vai reagir depois. O técnico deixa a decisão com você.`,
+      opcoes: [{ id: "jogar", rotulo: "Jogar com infiltração", resumo: "A torcida não esquece. O corpo talvez cobre depois." }, { id: "poupar", rotulo: "Ficar de fora", resumo: "O corpo agradece. A arquibancada, nem tanto." }] }; } },
+  { id: "renovar",
+    cond: (_p, s) => s.carreira.anosContrato <= 1 && s.carreira.semana >= 8 && s.carreira.semana <= 30 && !s.carreira.formacao,
+    montar: (pacote, s) => ({ titulo: "O clube quer renovar agora, com desconto",
+      texto: `A diretoria do ${infoClube(pacote, s.carreira.clubeId)?.nome ?? "clube"} oferece mais três anos, mas pagando 10% a menos. "É um gesto de quem veste a camisa", diz o presidente. Seu empresário acha que dá para esperar algo melhor.`,
+      opcoes: [{ id: "renovar", rotulo: "Renovar com desconto", resumo: "Estabilidade e carinho da torcida, menos dinheiro." }, { id: "esperar", rotulo: "Esperar o fim do contrato", resumo: "Pode aparecer proposta melhor. Ou a diretoria se ofender." }] }) },
+  { id: "festa",
+    cond: (pacote, s) => { const j = jogoDaSemana(s); return !!j && ehClassico(pacote, j.casa, j.fora) && s.carreira.lesao === 0 && !s.carreira.formacao; },
+    montar: (pacote, s) => { const j = jogoDaSemana(s)!; return { adv: j.adversario, titulo: "Aniversário do melhor amigo do elenco, na véspera do clássico",
+      texto: `A festa é na casa dele, com o elenco todo convidado. O clássico contra o ${infoClube(pacote, j.adversario)?.nome ?? "rival"} é no dia seguinte. Sempre tem alguém com celular na mão.`,
+      opcoes: [{ id: "ir", rotulo: "Ir à festa", resumo: "O grupo fica mais unido. Se vazar alguma foto, sobra para você." }, { id: "ficar", rotulo: "Ficar em casa descansando", resumo: "Cabeça no jogo. Alguém pode achar que você se acha." }] }; } },
+  { id: "apostas",
+    cond: (_p, s) => s.carreira.fama >= 25 && s.carreira.semana >= 6 && !s.carreira.formacao,
+    montar: () => ({ titulo: "Uma casa de apostas quer você como garoto-propaganda",
+      texto: "A proposta é a maior que você já recebeu fora do campo: três vezes o seu salário, de uma vez só. O contrato é com uma empresa de apostas esportivas, num momento em que o assunto está nas manchetes.",
+      opcoes: [{ id: "aceitar", rotulo: "Aceitar o contrato", resumo: "Dinheiro grande agora. A imagem pode pagar o preço." }, { id: "recusar", rotulo: "Recusar", resumo: "Sem o dinheiro. A imprensa vai gostar." }] }) },
+  { id: "vestiario",
+    cond: (_p, s) => s.carreira.semana >= 10 && !s.carreira.formacao && (s.carreira.jogosPorClube?.[s.carreira.clubeId] ?? 0) >= 8,
+    montar: () => ({ titulo: "Briga no vestiário: o capitão contra o seu melhor amigo",
+      texto: "Depois da derrota, o capitão culpou seu amigo pelo gol sofrido, na frente de todo mundo. Os dois quase saem no braço. Todos estão olhando para ver de que lado você fica.",
+      opcoes: [{ id: "capitao", rotulo: "Apoiar o capitão", resumo: "A hierarquia agradece. O amigo vai lembrar." }, { id: "amigo", rotulo: "Defender o amigo", resumo: "Lealdade. O capitão e o técnico vão anotar." }] }) },
+  { id: "entrevista",
+    cond: (_p, s) => s.carreira.relTecnico < 70 && s.carreira.semana >= 6 && !s.carreira.formacao,
+    montar: (pacote, s) => ({ titulo: "O repórter pergunta: o técnico erra com você?",
+      texto: `Ao vivo, depois do jogo, a pergunta vem direta: você concorda com o jeito que ${s.carreira.tecnico?.nome ?? "o técnico"} te usa no ${infoClube(pacote, s.carreira.clubeId)?.nome ?? "clube"}? O microfone está na sua frente.`,
+      opcoes: [{ id: "falar", rotulo: "Falar o que pensa", resumo: "A torcida vai adorar a sinceridade. O técnico, não." }, { id: "calar", rotulo: "Desconversar", resumo: "Nenhuma manchete. Nada muda." }] }) },
+  { id: "mentor",
+    cond: (_p, s) => s.jogador.idade >= 23 && s.carreira.semana >= 4 && !s.carreira.formacao,
+    montar: () => ({ titulo: "Um garoto da base pede para treinar com você",
+      texto: "Ele tem 17 anos, joga na sua posição e diz que cresceu vendo seus gols. Quer ficar depois do treino aprendendo com você, todos os dias.",
+      opcoes: [{ id: "aceitar", rotulo: "Virar o mentor dele", resumo: "Mais cansaço agora. Talvez um herdeiro depois." }, { id: "recusar", rotulo: "Agradecer e recusar", resumo: "Seu tempo continua seu." }] }) },
+  { id: "ferias",
+    cond: (_p, s) => s.carreira.semana >= SEMANAS_TEMPORADA - 3 && !s.carreira.formacao,
+    montar: () => ({ titulo: "Férias: treinar com um preparador ou descansar de verdade",
+      texto: "A temporada está acabando. Um preparador famoso oferece um mês de treino particular nas férias. Sua família já reservou a viagem.",
+      opcoes: [{ id: "treinar", rotulo: "Treinar nas férias", resumo: "Volta mais forte. O corpo pode reclamar." }, { id: "descansar", rotulo: "Viajar com a família", resumo: "Cabeça e corpo descansados." }] }) },
+];
+/** Uma grande decisão por vez, até três por temporada, com pelo menos 8 semanas entre elas. */
+function semanaDilemas(pacote: PacoteDados, s: Save, eventos: string[]) {
+  const c = s.carreira, ab = semanaAbsJogo(c), reg = (c.dilemas ??= { feitos: [], consequencias: [] });
+  // consequências que chegaram
+  for (const x of reg.consequencias.filter((k) => k.ab <= ab)) consequenciaDilema(pacote, s, x, eventos);
+  reg.consequencias = reg.consequencias.filter((k) => k.ab > ab);
+  // ninguém respondeu em duas semanas: fica com a opção mais segura
+  if (c.dilema && ab - c.dilema.ab >= 2) { const d = c.dilema, r = escolherDilema(pacote, s, d.opcoes[1].id); if (r) eventos.push(`Sem resposta, a decisão foi tomada por você: ${d.opcoes[1].rotulo.toLowerCase()}.`); }
+  if (c.dilema || c.fase || c.formacao || c.encerrada) return;
+  const nesta = reg.feitos.filter((f) => f.t === c.temporada);
+  if (nesta.length >= DILEMAS_POR_TEMPORADA || (reg.ultimo !== undefined && ab - reg.ultimo < 8)) return;
+  const rng = rngDe(s, "dilema");
+  const candidatos = DILEMAS.filter((d) => !nesta.some((f) => f.id === d.id) && !reg.feitos.some((f) => f.id === d.id && c.temporada - f.t < (INTERVALO_DILEMA[d.id] ?? 1)) && d.cond(pacote, s));
+  if (!candidatos.length || !rng.chance(0.4)) return;
+  // o que não aconteceu na temporada passada tem preferência (a mesma decisão todo ano cansa)
+  const novos = candidatos.filter((x) => !reg.feitos.some((f) => f.id === x.id && f.t === c.temporada - 1));
+  const d = rng.pick(novos.length ? novos : candidatos);
+  c.dilema = { id: d.id, ab, ...d.montar(pacote, s) };
+  eventos.push(`Decisão importante: ${c.dilema.titulo}.`);
+}
+/** A pessoa decidiu: o que acontece na hora, e o que fica marcado para voltar depois. */
+export function escolherDilema(pacote: PacoteDados, s: Save, opcao: string): { titulo: string; texto: string } | undefined {
+  const c = s.carreira, d = c.dilema;
+  if (!d || !d.opcoes.some((o) => o.id === opcao)) return undefined;
+  const reg = (c.dilemas ??= { feitos: [], consequencias: [] }), ab = semanaAbsJogo(c), rng = rngDe(s, "dilema-escolha", d.id, opcao);
+  c.dilema = undefined;
+  reg.feitos.push({ t: c.temporada, id: d.id, opcao }); reg.ultimo = ab;
+  if (reg.feitos.length > 40) reg.feitos.splice(0, reg.feitos.length - 40);
+  const depois = (semanas: number) => reg.consequencias.push({ ab: ab + semanas, dilema: d.id, opcao, ...(d.adv ? { adv: d.adv } : {}) });
+  const clube = infoClube(pacote, c.clubeId)?.nome ?? "clube";
+  let texto = "";
+  switch (`${d.id}:${opcao}`) {
+    case "infiltracao:jogar": c.lesao = 0; c.torcida = clamp((c.torcida ?? 50) + 6, 0, 100); c.fama = clamp(c.fama + 2, 0, 100); depois(rng.int(3, 6)); texto = "Você vai para o jogo. A torcida soube e cantou seu nome no aquecimento."; break;
+    case "infiltracao:poupar": c.torcida = clamp((c.torcida ?? 50) - 4, 0, 100); c.relTecnico = clamp(c.relTecnico + 3, 0, 100); texto = "Você fica de fora. O técnico entendeu; parte da arquibancada, não."; break;
+    case "renovar:renovar": c.anosContrato += 3; c.salario = Math.round(c.salario * 0.9); c.torcida = clamp((c.torcida ?? 50) + 8, 0, 100); c.relTecnico = clamp(c.relTecnico + 4, 0, 100); texto = `Mais três anos no ${clube}. A torcida comemorou a renovação nas redes.`; noticia(s, "clube", `${s.jogador.apelido} renova com o ${clube}`, "Mais três anos de contrato, aceitando ganhar menos para ficar."); break;
+    case "renovar:esperar": depois(rng.int(6, 10)); texto = "Você agradece e diz que vai pensar até o fim da temporada. O presidente não sorriu."; break;
+    case "festa:ir": c.moral = clamp(c.moral + 6, 0, 100); if (rng.chance(0.4)) depois(1); texto = "A festa foi ótima. O grupo nunca esteve tão unido."; break;
+    case "festa:ficar": c.cansaco = clamp(c.cansaco - 8, 0, 100); c.relTecnico = clamp(c.relTecnico + 2, 0, 100); texto = "Noite de sono antes do clássico. No vestiário, alguém fez piada com a sua ausência."; break;
+    case "apostas:aceitar": { const v = c.salario * 3; s.casa.saldo += v; depois(rng.int(6, 12)); texto = `Contrato assinado: ${valorBrl(v)} na conta.`; noticia(s, "dinheiro", `${s.jogador.apelido} vira garoto-propaganda de casa de apostas`, "O contrato é um dos maiores do país para um jogador em atividade."); break; }
+    case "apostas:recusar": c.fama = clamp(c.fama + 1, 0, 100); midiaDe(s).imprensa = clamp(midiaDe(s).imprensa + 6, 0, 100); texto = "Você recusou. A notícia vazou, e os colunistas elogiaram."; break;
+    case "entrevista:falar": c.torcida = clamp((c.torcida ?? 50) + 5, 0, 100); c.relTecnico = clamp(c.relTecnico - 8, 0, 100); depois(rng.int(3, 6)); texto = "A frase virou manchete. Nas redes, a torcida ficou do seu lado."; noticia(s, "polemica", `${s.jogador.apelido} critica o técnico ao vivo`, "Depois do jogo, o jogador disse o que pensa sobre como é usado no time."); break;
+    case "entrevista:calar": midiaDe(s).imprensa = clamp(midiaDe(s).imprensa - 3, 0, 100); texto = "Resposta de manual. O repórter ficou sem manchete."; break;
+    case "mentor:aceitar": c.cansaco = clamp(c.cansaco + 6, 0, 100); c.moral = clamp(c.moral + 4, 0, 100); depois(rng.int(10, 20)); texto = "Todo dia, depois do treino, mais meia hora com o garoto."; break;
+    case "mentor:recusar": texto = "Ele entendeu. Ou disse que entendeu."; break;
+    case "ferias:treinar": depois(4); texto = "Mala de treino no lugar da de praia."; break;
+    case "ferias:descansar": c.moral = clamp(c.moral + 8, 0, 100); c.cansaco = clamp(c.cansaco - 15, 0, 100); texto = "Viagem com a família. Você volta outra pessoa."; break;
+    case "vestiario:capitao": c.relTecnico = clamp(c.relTecnico + 5, 0, 100); c.moral = clamp(c.moral - 3, 0, 100); depois(rng.int(4, 8)); texto = "Você ficou do lado do capitão. Seu amigo saiu do vestiário sem falar com ninguém."; break;
+    case "vestiario:amigo": c.relTecnico = clamp(c.relTecnico - 5, 0, 100); c.moral = clamp(c.moral + 3, 0, 100); depois(rng.int(4, 8)); texto = "Você defendeu seu amigo. O capitão te olhou atravessado até o fim do treino."; break;
+  }
+  registrarMarco(s, { tipo: "marco", texto: `Decidiu: ${d.opcoes.find((o) => o.id === opcao)!.rotulo.toLowerCase()} (${d.titulo.toLowerCase()})` });
+  return { titulo: d.titulo, texto };
+}
+function consequenciaDilema(pacote: PacoteDados, s: Save, x: Consequencia, eventos: string[]) {
+  const c = s.carreira, rng = rngDe(s, "consequencia", x.dilema, x.opcao), clube = infoClube(pacote, c.clubeId)?.nome ?? "clube", j = s.jogador;
+  const dizer = (bom: boolean, titulo: string, texto: string, tipo: Noticia["tipo"] = bom ? "vida" : "polemica") => { eventos.push(`${bom ? "👍" : "👎"} ${titulo}.`); noticia(s, tipo, titulo, texto); };
+  switch (`${x.dilema}:${x.opcao}`) {
+    case "infiltracao:jogar":
+      if (rng.chance(0.45)) { const sem = rng.int(5, 9); c.lesao = Math.max(c.lesao, sem); dizer(false, "A infiltração cobrou o preço", `O músculo que ${j.apelido} forçou no clássico não aguentou. ${sem} semanas fora.`, "lesao"); }
+      else { c.torcida = clamp((c.torcida ?? 50) + 4, 0, 100); dizer(true, "O corpo aguentou", `Semanas depois do clássico, nenhuma sequela. A torcida ainda fala daquele jogo de ${j.apelido} machucado.`); }
+      break;
+    case "renovar:esperar":
+      if (rng.chance(0.5)) { c.fama = clamp(c.fama + 3, 0, 100); c.salario = Math.round(c.salario * 1.2); c.anosContrato += 3; dizer(true, "A espera valeu a pena", `Com outros clubes de olho, o ${clube} voltou com uma proposta 20% maior. ${j.apelido} renovou por mais três anos.`, "clube"); }
+      else { c.relTecnico = clamp(c.relTecnico - 10, 0, 100); c.torcida = clamp((c.torcida ?? 50) - 5, 0, 100); dizer(false, "A diretoria não gostou da espera", `No ${clube}, a demora para renovar foi lida como falta de compromisso. O técnico já não conta tanto com ${j.apelido}.`, "clube"); }
+      break;
+    case "festa:ir": c.relTecnico = clamp(c.relTecnico - 10, 0, 100); c.fama = clamp(c.fama - 2, 0, 100); dizer(false, "Fotos da festa vazaram", `As imagens da festa na véspera do clássico circularam nas redes. O técnico cobrou ${j.apelido} na frente do grupo.`); break;
+    case "apostas:aceitar":
+      if (rng.chance(0.35)) { c.torcida = clamp((c.torcida ?? 50) - 10, 0, 100); c.fama = clamp(c.fama - 4, 0, 100); dizer(false, "Escândalo de apostas respinga em você", `A empresa que patrocina ${j.apelido} entrou numa investigação. Seu rosto está em todas as reportagens.`); }
+      break;
+    case "entrevista:falar": if (rng.chance(0.4)) { c.relTecnico = clamp(c.relTecnico - 8, 0, 100); dizer(false, "O técnico respondeu no banco", `Depois das críticas, ${j.apelido} perdeu a vaga em dois treinos seguidos. O recado foi dado.`, "clube"); } else { c.relTecnico = clamp(c.relTecnico + 6, 0, 100); dizer(true, "A conversa resolveu", "Depois da entrevista, você e o técnico conversaram a portas fechadas. Saíram alinhados."); } break;
+    case "mentor:aceitar": c.torcida = clamp((c.torcida ?? 50) + 5, 0, 100); c.fama = clamp(c.fama + 2, 0, 100); dizer(true, "O garoto que você ensinou estreou", `O menino da base que treinou com ${j.apelido} estreou no profissional e, na entrevista, dedicou a noite a você.`, "clube"); break;
+    case "ferias:treinar": if (rng.chance(0.25)) { c.lesao = Math.max(c.lesao, 2); dizer(false, "Sobrecarga na pré-temporada", "O treino puxado das férias cobrou: um desconforto muscular tira você das primeiras semanas.", "lesao"); } else { for (const k of ["VEL", "RES", "FOR"] as Atributo[]) if (j.at[k] !== undefined) j.at[k] = Math.min(j.pot + 4, j.at[k] + 1.2); dizer(true, "O treino das férias apareceu", "Você voltou mais rápido e mais forte que o resto do elenco."); } break;
+    case "vestiario:capitao": c.moral = clamp(c.moral - 4, 0, 100); dizer(false, "A amizade esfriou", "Seu amigo do elenco mal fala com você desde a briga. O vestiário percebeu."); break;
+    case "vestiario:amigo": if (rng.chance(0.5)) { c.relTecnico = clamp(c.relTecnico - 6, 0, 100); dizer(false, "O capitão não esqueceu", "Nas conversas com a comissão, o capitão deixou claro que você escolheu um lado."); } else { c.moral = clamp(c.moral + 5, 0, 100); dizer(true, "O vestiário ficou do seu lado", "Com o tempo, o grupo deu razão a você e ao seu amigo. Até o capitão pediu desculpas."); } break;
+  }
 }

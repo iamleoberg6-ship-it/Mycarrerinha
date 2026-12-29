@@ -83,7 +83,7 @@ import { artilheirosDaSelecao } from "../../src/artilheiros";
 import { trocasDeTecnicoEm, lesoesDaTemporada } from "../../src/mundo";
 import { celebracaoHtml } from "./celebracao";
 import { corpoEscudo } from "../visual/escudos";
-import { celebracaoVista, numerosDaCarreira, metasNaMira, metasDaTemporada, escolherMeta } from "../../src/jogo";
+import { celebracaoVista, numerosDaCarreira, metasNaMira, metasDaTemporada, escolherMeta, escolherDilema } from "../../src/jogo";
 import { NOME_ESTILO, formacaoDoTecnico, vagasNaFormacao, DESC_FORMACAO } from "../../src/tecnicos";
 import { infoClube, idClube, idSelecao, mundo, nacionalidadeDe, baseDoClube, nivelDaBase, historicoDe, ondeJoga, rankingDaLiga, statsDaLinha, janelaDoMundo, janelasFeitas, agentesLivres, selecaoDaRodada, selecaoDoMes, type Negocio, type Selecionado } from "../../src/mundo";
 import { statsAte } from "../../src/estatisticas";
@@ -371,7 +371,7 @@ function telaSemana(s: Save): string {
   const ints: [Intensidade, string][] = [["leve", "Leve"], ["normal", "Normal"], ["alta", "Puxado"]];
   const acoesDisp = (Object.keys(ACOES) as Acao[]).filter((a) => a !== "video" || jogo);
   const conquistasHtml = cardConquista(s), miraHtml = cardMetas(s) + cardNaMira(s);
-  const pend = [cardEmpresario(s), cardAnuncio(s), cardPatrocinio(s), cardEvento(s), cardAgenda(s), cardNumero(s), cardConvites(s), cardSugestao(s), cardNegocioMidia(s), nProp ? `<button class="painel aviso-mercado" data-aba="mercado"><span>📩</span><span><b>${nProp} ${nProp === 1 ? "proposta" : "propostas"} na mesa</b><small>${jan ? `Janela aberta até a semana ${jan.fim + 1}` : "Responda antes que expire"} · tocar para ver ›</small></span></button>` : ""].filter((x) => x.trim());
+  const pend = [cardDilema(s), cardEmpresario(s), cardAnuncio(s), cardPatrocinio(s), cardEvento(s), cardAgenda(s), cardNumero(s), cardConvites(s), cardSugestao(s), cardNegocioMidia(s), nProp ? `<button class="painel aviso-mercado" data-aba="mercado"><span>📩</span><span><b>${nProp} ${nProp === 1 ? "proposta" : "propostas"} na mesa</b><small>${jan ? `Janela aberta até a semana ${jan.fim + 1}` : "Responda antes que expire"} · tocar para ver ›</small></span></button>` : ""].filter((x) => x.trim());
   nPendencias = pend.length;
   const rotuloJogar = jc && escQ !== "lesionado" ? (aba === "semana" ? "Ir para o jogo de quarta" : "Jogo de quarta") : jogo && escPrev !== "lesionado" ? (aba === "semana" ? "Ir para o jogo" : "Jogar") : (aba === "semana" ? "Fechar a semana" : "Fechar semana");
   const botaoJogar = aba === "semana" ? `<button class="botao grande fixo-jogar" data-acao="jogar">${rotuloJogar}</button>` : `<button class="botao grande fixo-jogar mini" data-acao="jogar" aria-label="${rotuloJogar}" title="${rotuloJogar}"><span aria-hidden="true">▶</span></button>`;
@@ -438,6 +438,15 @@ function cardMetas(s: Save): string {
   if (!mt || c.semana > SEMANAS_PRE + 3 || mt.escolhidas.length >= 3) return "";
   return `<section class="painel metas-temp"><p class="rotulo">🎯 Metas da temporada ${ANO_INICIAL + c.temporada}</p><p class="sub" style="margin:2px 0 8px">Escolha até três. Cumprir dá fama, torcida e bônus; falhar vira cobrança. ${mt.escolhidas.length}/3 escolhidas.</p>
     <div class="metas-ops">${mt.ofertas.map((m) => { const on = mt.escolhidas.some((x) => x.id === m.id); return `<button class="meta-op${on ? " ativo" : ""}" data-meta="${esc(m.id)}" aria-pressed="${on}"><b>${esc(m.texto)}</b>${m.dificil ? `<small>difícil · vale o dobro</small>` : ""}</button>`; }).join("")}</div></section>`;
+}
+/** A grande decisão da vez e o resultado da última escolhida. */
+let decisaoTomada: { titulo: string; texto: string } | undefined;
+function cardDilema(s: Save): string {
+  const d = s.carreira.dilema;
+  const ultima = decisaoTomada ? `<div class="painel dilema feito"><p class="rotulo">Decisão tomada</p><b>${esc(decisaoTomada.titulo)}</b><p class="sub" style="margin:4px 0 0">${esc(decisaoTomada.texto)} As consequências podem aparecer nas próximas semanas.</p></div>` : "";
+  if (!d) return ultima;
+  return ultima + `<div class="painel dilema"><p class="rotulo">⚖ Grande decisão</p><h3>${esc(d.titulo)}</h3><p>${esc(d.texto)}</p>
+    <div class="dilema-ops">${d.opcoes.map((o) => `<button class="dilema-op" data-dilema="${esc(o.id)}"><b>${esc(o.rotulo)}</b><small>${esc(o.resumo)}</small></button>`).join("")}</div></div>`;
 }
 function cardConquista(s: Save): string {
   const n = s.conquistasNovas ?? [];
@@ -3253,11 +3262,12 @@ function mostrarResumo(r: ResumoSemana) {
 
 // ------------------------------------------------------------------ eventos
 document.addEventListener("click", (ev) => {
-  const b = (ev.target as Element).closest<HTMLElement>("[data-rvlista],[data-rvano],[data-acao],[data-chat],[data-cena],[data-oca],[data-subvida],[data-parca],[data-afastar],[data-luxo],[data-vender-luxo],[data-hobby],[data-curso],[data-doacao],[data-staff],[data-tratar],[data-operar],[data-emp],[data-decide],[data-franq],[data-emp-pedido],[data-album],[data-ampliar-pag],[data-fechar-fig],[data-abrir-album],[data-fechar-album],[data-abrir-pacote],[data-revelar-pacote],[data-colar-pacote],[data-perfil-clube],[data-fechar-clube],[data-abrir],[data-inv],[data-bolsa],[data-meta],[data-propneg],[data-assessor],[data-post],[data-pauta],[data-retro],[data-retro-ir],[data-evo],[data-subjog],[data-subimp],[data-filho],[data-nomefilho],[data-subtab],[data-outras],[data-fnot],[data-relabre],[data-assinar],[data-foco],[data-int],[data-dia],[data-aba],[data-decidir],[data-pen],[data-prop],[data-agente],[data-agente-iniciar],[data-agente-resp],[data-ag-abrir],[data-ag-fechar],[data-ag-ord],[data-cons],[data-cons-iniciar],[data-evento],[data-vida],[data-patro],[data-negoc],[data-aumento],[data-vis],[data-ap],[data-abaap],[data-traje],[data-tarea],[data-tat],[data-tat-remover],[data-sair],[data-trofeu],[data-camisa],[data-rel],[data-tpos],[data-pedir-funcao],[data-mudapos],[data-sug],[data-caminho],[data-cidade],[data-convite],[data-num],[data-num-manter],[data-cel],[data-fav],[data-fam],[data-bliga],[data-bclube],[data-curtir],[data-nam],[data-vtab],[data-bbase],[data-hist],[data-irmao],[data-parente],[data-mulher],[data-ex],[data-filhoperf],[data-vmerc],[data-janela],[data-fjanela],[data-vsel],[data-semsub],[data-moeda]");
+  const b = (ev.target as Element).closest<HTMLElement>("[data-rvlista],[data-rvano],[data-acao],[data-chat],[data-cena],[data-oca],[data-subvida],[data-parca],[data-afastar],[data-luxo],[data-vender-luxo],[data-hobby],[data-curso],[data-doacao],[data-staff],[data-tratar],[data-operar],[data-emp],[data-decide],[data-franq],[data-emp-pedido],[data-album],[data-ampliar-pag],[data-fechar-fig],[data-abrir-album],[data-fechar-album],[data-abrir-pacote],[data-revelar-pacote],[data-colar-pacote],[data-perfil-clube],[data-fechar-clube],[data-abrir],[data-inv],[data-bolsa],[data-meta],[data-dilema],[data-propneg],[data-assessor],[data-post],[data-pauta],[data-retro],[data-retro-ir],[data-evo],[data-subjog],[data-subimp],[data-filho],[data-nomefilho],[data-subtab],[data-outras],[data-fnot],[data-relabre],[data-assinar],[data-foco],[data-int],[data-dia],[data-aba],[data-decidir],[data-pen],[data-prop],[data-agente],[data-agente-iniciar],[data-agente-resp],[data-ag-abrir],[data-ag-fechar],[data-ag-ord],[data-cons],[data-cons-iniciar],[data-evento],[data-vida],[data-patro],[data-negoc],[data-aumento],[data-vis],[data-ap],[data-abaap],[data-traje],[data-tarea],[data-tat],[data-tat-remover],[data-sair],[data-trofeu],[data-camisa],[data-rel],[data-tpos],[data-pedir-funcao],[data-mudapos],[data-sug],[data-caminho],[data-cidade],[data-convite],[data-num],[data-num-manter],[data-cel],[data-fav],[data-fam],[data-bliga],[data-bclube],[data-curtir],[data-nam],[data-vtab],[data-bbase],[data-hist],[data-irmao],[data-parente],[data-mulher],[data-ex],[data-filhoperf],[data-vmerc],[data-janela],[data-fjanela],[data-vsel],[data-semsub],[data-moeda]");
   if (!b) return;
   const d = b.dataset;
   if (d.agAbrir !== undefined || d.agFechar !== undefined || d.agOrd !== undefined) { agirAgentesDialog(d); return; }
   if (d.bolsa !== undefined) { agirCorretora(d); return; }
+  if (d.dilema && save) { decisaoTomada = escolherDilema(pacote, save, d.dilema); salvar(); render(); return; }
   if (d.meta && save) { escolherMeta(pacote, save, d.meta); salvar(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (d.assinar) {
     const dados = ler<DadosCriacao>(CHAVE_JOGADOR)!;
@@ -3498,7 +3508,7 @@ document.addEventListener("click", (ev) => {
     case "continuar": $("telaJogo").classList.remove("decidindo"); document.querySelectorAll(".decisao.atual").forEach((x) => x.classList.remove("atual")); $("rodapeJogo").innerHTML = `<button class="botao sec grande" data-acao="acelerar">Pular para o próximo lance</button>`; avancar(); break;
     case "fimjogo": fecharSemana(); break;
     case "fimcopa": fecharJogoDaCopa(); break;
-    case "proxima": ($("dlgResumo") as HTMLDialogElement).close(); window.scrollTo(0, 0); celebradasNaSemana = 0; proximaCelebracao(); break;
+    case "proxima": decisaoTomada = undefined; ($("dlgResumo") as HTMLDialogElement).close(); window.scrollTo(0, 0); celebradasNaSemana = 0; proximaCelebracao(); break;
     case "celebra-ok": {
       if (save && d.id) { celebracaoVista(save, d.id); salvar(); }
       ($("dlgCelebra") as HTMLDialogElement).close();
