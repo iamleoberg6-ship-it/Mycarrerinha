@@ -308,6 +308,17 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${vm}" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><path d="${M}" fill="none" stroke="${am}" stroke-width=".95" stroke-linejoin="round" stroke-linecap="round"/>`
       + `<g fill="${am}" stroke="#6B4E12" stroke-width=".3" stroke-linejoin="round"><path d="${pontas}"/><path d="${base}"/></g>${perolas}`;
   }
+  // Deportivo Corunha: um anel branco (a bola) com coroa branca em cima e uma bandeira triangular com cruz roxa entrando no anel
+  if (chave === "ES-DEP") {
+    const az = c1 || "#0055A4", cx = 13, cy = 17.6, R = 9.4, r = 6.2, roxo = "#6B2A8A";
+    const coroa = `<g fill="#FFFFFF" stroke="${TINTA}" stroke-width=".4" stroke-linejoin="round"><path d="M7.4 7.8 L6.6 3.2 L9.4 5.2 L13 1.2 L16.6 5.2 L19.4 3.2 L18.6 7.8 Z"/><rect x="7.2" y="7.2" width="11.6" height="1.6" rx=".5"/></g>`
+      + `<g fill="#FFFFFF" stroke="${TINTA}" stroke-width=".3"><circle cx="6.6" cy="3" r=".6"/><circle cx="13" cy="1.1" r=".7"/><circle cx="19.4" cy="3" r=".6"/></g><circle cx="13" cy="5.6" r=".6" fill="${az}"/>`;
+    const anel = `<path fill-rule="evenodd" d="M${cx - R} ${cy} a${R} ${R} 0 1 0 ${2 * R} 0 a${R} ${R} 0 1 0 ${-2 * R} 0 Z M${cx - r} ${cy} a${r} ${r} 0 1 1 ${2 * r} 0 a${r} ${r} 0 1 1 ${-2 * r} 0 Z" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".5"/>`;
+    const fundo = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${az}"/>`;
+    // a bandeira sai de dentro do anel (passa por trás do lado esquerdo) e se abre para a direita
+    const band = `<path d="M5.6 13.4 L22.6 18 L5.6 22.6 Z" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".45" stroke-linejoin="round"/><path d="M8.6 15.4 L15.4 20 M8.6 20.6 L15.4 16" stroke="${roxo}" stroke-width="1.3" stroke-linecap="round"/>`;
+    return `${coroa}${fundo}${band}${anel}<path d="M${cx + r * 0.95} ${cy - 1.2} L22.6 18 L${cx + r * 0.95} ${cy + 1.6}" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".45" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
