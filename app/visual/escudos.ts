@@ -165,6 +165,12 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
   if (chave === "BE-BRU") return `<defs><clipPath id="escBRU"><circle cx="13" cy="15" r="9.4"/></clipPath></defs><circle cx="13" cy="15" r="12.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`
     + `<circle cx="13" cy="15" r="9.4" fill="${c1 || "#0B4EA2"}"/><g clip-path="url(#escBRU)" transform="rotate(-40 13 15)">${[-6, 0, 6, 12, 18, 24, 30].map((x) => `<rect x="${x}" y="-6" width="2.4" height="42" fill="${c2r || "#111111"}"/>`).join("")}</g>`
     + `<circle cx="13" cy="15" r="9.4" fill="none" stroke="${TINTA}" stroke-width=".6"/>`;
+  // Mirasol: bola amarela com um M verde; Bugre de Campinas: bola verde com um G branco
+  if (chave === "MIR" || chave === "C-GUA") {
+    const [fundo, letra, l] = chave === "MIR" ? [c1 || "#FFD100", c2r || "#00843D", "M"] : [c1 || "#006B3F", "#FFFFFF", "G"];
+    return `<circle cx="13" cy="15" r="12.4" fill="${fundo}" stroke="${TINTA}" stroke-width="${borda * 0.8}"/><circle cx="13" cy="15" r="10.6" fill="none" stroke="${letra}" stroke-width=".6"/>`
+      + `<text x="13" y="20.8" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="16" fill="${letra}">${l}</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
