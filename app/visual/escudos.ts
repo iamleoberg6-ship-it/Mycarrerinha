@@ -248,6 +248,14 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<path d="${E}" fill="#FFFFFF"/><path d="M10.6 5 H15.4 V11.4 H21.6 V16.2 H15.4 V24.4 H10.6 V16.2 H4.4 V11.4 H10.6 Z" fill="${c2r || "#00843D"}" stroke="${TINTA}" stroke-width=".35" stroke-linejoin="round"/>`
       + `<path d="${E}" fill="none" stroke="${c1 || "#E2231A"}" stroke-width="${borda * 1.1}" stroke-linejoin="round"/>`;
   }
+  // Celta de Vigu: bolinha azul-clara com uma espada vermelha passando por trás e um C branco fininho acompanhando a borda
+  if (chave === "ES-CEL") {
+    const az = c1 || "#8AC3EE", cx = 13, cy = 15, r = 8.6, rc = 6.9, a0 = 50 * Math.PI / 180, a1 = 310 * Math.PI / 180;
+    const p = (a: number) => `${(cx + rc * Math.cos(a)).toFixed(2)} ${(cy - rc * Math.sin(a)).toFixed(2)}`;
+    const espada = `<g fill="#D7172F" stroke="${TINTA}" stroke-width=".4" stroke-linejoin="round"><path d="M12.1 5 L13.9 5 L13.9 26.2 L13 28.8 L12.1 26.2 Z"/><rect x="7.6" y="4.2" width="10.8" height="1.6" rx=".6"/><rect x="12.2" y="0.8" width="1.6" height="3.4" rx=".5"/><circle cx="13" cy="0.9" r="1"/></g>`;
+    return `${espada}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${az}" stroke="${TINTA}" stroke-width="${borda * 0.7}"/>`
+      + `<path d="M${p(a0)} A${rc} ${rc} 0 1 0 ${p(a1)}" fill="none" stroke="#FFFFFF" stroke-width=".9" stroke-linecap="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
