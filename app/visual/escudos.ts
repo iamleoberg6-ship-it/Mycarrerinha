@@ -127,6 +127,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="22.85" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.4" letter-spacing=".25" fill="${az}">${(nome ?? "Evertão").toUpperCase()}</text>`;
     return `<path d="${E}" fill="${az}" stroke="#FFFFFF" stroke-width="${borda * 0.9}" stroke-linejoin="round"/><path d="${E}" fill="none" stroke="${TINTA}" stroke-width=".35" transform="translate(13 14.6) scale(1.07) translate(-13 -14.6)"/>${torre}${faixa}`;
   }
+  // Braiton: bola branca com uma bola azul dentro e uma ave branca voando
+  if (chave === "EN-BHA") return `<circle cx="13" cy="15" r="12.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.8}"/><circle cx="13" cy="15" r="9.8" fill="${c1 || "#0057B8"}"/>`
+    + `<g fill="#FFFFFF" stroke="${TINTA}" stroke-width=".35" stroke-linejoin="round"><path d="M13.4 15.6 Q14.6 10.8 18.8 8.6 Q18 12.4 16.6 15.4 Z"/><path d="M5.4 16.6 Q8.6 15.4 11.8 15.8 Q15 15.8 17.6 14.6 Q18.8 13.8 20 14.2 L21.6 14.4 L20.1 15.1 Q19.3 16.9 17 17.7 Q13.6 18.9 10.4 18 L7 19.2 L7.6 17.7 Q6 17.4 5.4 16.6 Z"/><path d="M10.6 16 Q9.4 11 12.6 6.8 Q13.8 10.6 14.8 15.4 Z"/></g><circle cx="19.4" cy="14.7" r=".3" fill="${TINTA}"/>`;
+  // Notingã Floresta: o formato do Evertão, vermelho com contorno branco e uma árvore só em traços brancos
+  if (chave === "EN-NFO") {
+    const E = "M1.6 1 H24.4 V13.6 Q24.4 23 13 28.4 Q1.6 23 1.6 13.6 Z";
+    const arvore = `<g fill="none" stroke="#FFFFFF" stroke-width=".7" stroke-linejoin="round" stroke-linecap="round">`
+      + `<path d="M8.2 13.6 Q5.4 13.2 5.8 10.4 Q5.6 7.8 8.2 7.4 Q8.6 4.4 11.6 4.6 Q13 3 14.8 4.2 Q17.8 3.8 18.2 6.8 Q20.8 7.4 20.4 10.2 Q20.8 13.2 17.8 13.6 Q16.4 15 13 14.6 Q9.6 15 8.2 13.6 Z"/>`
+      + `<path d="M12.2 22.4 L12.6 17.2 Q12.4 15.4 10.6 13.6 M12.6 17.2 Q13 15.2 13 12.4 M13.6 22.4 L13.4 17.4 Q14 15.4 16 13.8 M13 12.4 L11.2 9.6 M13 12.4 L15.2 9.4 M13 12.4 V8.6"/>`
+      + `<path d="M8.6 22.4 Q10.6 21.4 12.2 22.4 H13.6 Q15.4 21.4 17.4 22.4"/></g>`;
+    return `<path d="${E}" fill="${c1 || "#DD0000"}" stroke="#FFFFFF" stroke-width="${borda * 0.9}" stroke-linejoin="round"/><path d="${E}" fill="none" stroke="${TINTA}" stroke-width=".35" transform="translate(13 14.6) scale(1.07) translate(-13 -14.6)"/>${arvore}`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
