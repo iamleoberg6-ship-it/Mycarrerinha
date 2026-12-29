@@ -562,6 +562,15 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
     return `<circle cx="13" cy="15" r="12" fill="#00873E" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`
       + `<text x="13" y="20.2" text-anchor="middle" font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" font-size="14" fill="#0A0A0A">96</text>`;
   }
+  // Schalque 04: bola branca, bola azul dentro, outra bola branca dentro dela e, no meio, um losango azul sem contorno
+  // com um S em cima e o 0 e o 4 encaixadinhos embaixo
+  if (chave === "DE-S04") {
+    const az = "#004D9D", F = `font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" fill="#FFFFFF" text-anchor="middle"`;
+    return `<circle cx="13" cy="15" r="12.4" fill="#FFFFFF" stroke="${TINTA}" stroke-width="${borda * 0.7}"/><circle cx="13" cy="15" r="11" fill="${az}"/><circle cx="13" cy="15" r="9.3" fill="#FFFFFF"/>`
+      + `<path d="M13 6.4 L21.2 15 L13 23.6 L4.8 15 Z" fill="${az}"/>`
+      + `<text x="13" y="14.6" ${F} font-size="7">S</text>`
+      + `<text x="11.1" y="20" ${F} font-size="4.8">0</text><text x="14.9" y="20" ${F} font-size="4.8">4</text>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
