@@ -232,6 +232,16 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="12.6" y="26.2" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="3.3" textLength="14" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".3" paint-order="stroke">${(nome ?? "Coventre").toUpperCase()}</text>`;
     return `<g transform="translate(0 .2)">${elefante}</g>${bola}${aguia("#C9CED4", "#4A5058")}<g transform="translate(26 0) scale(-1 1)">${aguia("#E2B53A", "#6B4E12")}</g>${faixa}`;
   }
+  // Los Anjos FC: escudo preto com um LA dourado grandão e uma auréola dourada em cima
+  if (chave === "US-LAF") {
+    const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z", ouro = c2r || "#C39E6D";
+    return `<path d="${E}" fill="${c1 || "#000000"}"/><path d="M2.8 2.8 H23.2 V14 Q23.2 22.6 13 26.8 Q2.8 22.6 2.8 14 Z" fill="none" stroke="${ouro}" stroke-width=".5"/>`
+      + `<ellipse cx="13" cy="6.4" rx="5.2" ry="1.4" fill="none" stroke="${ouro}" stroke-width="1"/>`
+      + `<text x="13" y="20.4" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="12.5" textLength="15" lengthAdjust="spacingAndGlyphs" fill="${ouro}">LA</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.9}"/>`;
+  }
+  // Feyenorde: bola preta e, dentro dela, uma bola dividida ao meio, metade vermelha e metade branca
+  if (chave === "NL-FEY") return `<circle cx="13" cy="15" r="12.4" fill="#0A0A0A"/><circle cx="13" cy="15" r="9.4" fill="#FFFFFF"/><path d="M13 5.6 A9.4 9.4 0 0 0 13 24.4 Z" fill="${c1 || "#E30613"}"/><circle cx="13" cy="15" r="9.4" fill="none" stroke="#FFFFFF" stroke-width=".4"/>`;
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
