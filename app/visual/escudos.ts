@@ -713,6 +713,17 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<path d="${E}" fill="none" stroke="${pr}" stroke-width=".7"/>${faixa}`
       + `<path d="M9.7 23.6 L10.6 22.6 L11.5 23.6 M14.5 23.6 L15.4 22.6 L16.3 23.6" fill="none" stroke="${ouro}" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
+  // Nantês FC: um quadrado amarelo com um N verde grandão que vai até as bordas do quadrado e, dentro do N verde,
+  // um N amarelo mais fino
+  if (chave === "F2-NTS") {
+    const am = c1 || "#F5D200", vd = c2r || "#0B7A3B";
+    const N = "M5.4 28 V4.6 L20.6 25.4 V2";
+    return `<defs><clipPath id="nNTS"><rect x="1.4" y="2.4" width="23.2" height="25.2"/></clipPath><clipPath id="nNTSi"><rect x="3.4" y="4.2" width="19.2" height="21.6"/></clipPath></defs>`
+      + `<rect x="1.4" y="2.4" width="23.2" height="25.2" rx=".6" fill="${am}"/>`
+      + `<g clip-path="url(#nNTS)"><path d="${N}" fill="none" stroke="${vd}" stroke-width="5.6" stroke-linejoin="miter" stroke-miterlimit="10"/></g>`
+      + `<g clip-path="url(#nNTSi)"><path d="${N}" fill="none" stroke="${am}" stroke-width="1.4" stroke-linejoin="miter" stroke-miterlimit="10"/></g>`
+      + `<rect x="1.4" y="2.4" width="23.2" height="25.2" rx=".6" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
