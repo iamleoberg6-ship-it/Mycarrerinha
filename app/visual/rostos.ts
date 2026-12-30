@@ -1,4 +1,4 @@
-// Rostos gerados por IA (Gamma) para pais, mães e agentes, no mesmo traço dos retratos do app de namoro.
+// Rostos gerados por IA para pais e mães (fotos realistas, mesmo estúdio da galeria de jogadores) e agentes.
 // Os pais seguem o tom de pele do jogador; os agentes, a região de origem.
 import { ROSTOS_IA } from "./rostos-ia.js";
 
