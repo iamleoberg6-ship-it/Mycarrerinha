@@ -695,6 +695,24 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text transform="translate(16.2 20.4) rotate(-46)" x="0" y="0" text-anchor="middle" font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" font-size="6.4" textLength="17.5" lengthAdjust="spacingAndGlyphs" fill="${am}">${(nome ?? "Lense").toUpperCase()}</text>`
       + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
   }
+  // Nissa: escudo listrado em vermelho e preto na frente de uma águia dourada de asas abertas; embaixo do escudo
+  // aparecem as garras da águia segurando uma faixa com o nome do clube
+  if (chave === "FR-NIC") {
+    const ouro = "#D9A82E", tr = "#7A5A12", vm = "#E30613", pr = "#0A0A0A";
+    const asa = "M11 9 C8.6 4.6 4.8 2.6 .6 3.4 L2.4 4.8 L.4 5.8 L2.8 6.8 L.8 8 L3.6 8.6 L1.8 10 L4.8 10.4 L3.4 11.8 L6.6 11.8 L5.8 13.2 C7.8 13 9.6 12.4 11 11.6 Z";
+    const aguia = `<g fill="${ouro}" stroke="${tr}" stroke-width=".4" stroke-linejoin="round"><path d="${asa}"/><path d="${asa}" transform="translate(26 0) scale(-1 1)"/>`
+      + `<path d="M11.4 6.2 Q11.6 3.4 13 2.6 Q14.6 2.2 15.2 3.4 Q14.6 3.6 14.4 4.4 Q14.4 5.6 14.6 6.6 Z"/>`
+      + `<path d="M15.1 3.3 L16.6 3.9 L15.2 4.6 Z"/></g><circle cx="13.9" cy="3.5" r=".3" fill="${pr}"/>`;
+    const E = "M7.4 6 H18.6 V13.6 Q18.6 18.6 13 21.2 Q7.4 18.6 7.4 13.6 Z";
+    const listras = Array.from({ length: 5 }, (_, k) => `<rect x="${(7.4 + k * 2.24).toFixed(2)}" y="5" width="2.28" height="17" fill="${k % 2 ? pr : vm}"/>`).join("");
+    const garra = (x: number) => `<path d="M${x} 20 L${x} 22 M${x} 22 L${x - .9} 23.4 M${x} 22 L${x} 23.6 M${x} 22 L${x + .9} 23.4" fill="none" stroke="${ouro}" stroke-width=".7" stroke-linecap="round"/>`;
+    const faixa = `<path d="M3.4 22.8 Q13 25.4 22.6 22.8 L23.6 26.2 Q13 28.8 2.4 26.2 Z" fill="#FFFFFF" stroke="${pr}" stroke-width=".4" stroke-linejoin="round"/>`
+      + `<path id="fxNIC" d="M4 25.4 Q13 27.6 22 25.4" fill="none"/>`
+      + `<text font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="2.9" fill="${pr}" text-anchor="middle"><textPath href="#fxNIC" startOffset="50%">${(nome ?? "Nissa").toUpperCase()}</textPath></text>`;
+    return `${aguia}${garra(10.6)}${garra(15.4)}<defs><clipPath id="escNIC"><path d="${E}"/></clipPath></defs><g clip-path="url(#escNIC)">${listras}</g>`
+      + `<path d="${E}" fill="none" stroke="${pr}" stroke-width=".7"/>${faixa}`
+      + `<path d="M9.7 23.6 L10.6 22.6 L11.5 23.6 M14.5 23.6 L15.4 22.6 L16.3 23.6" fill="none" stroke="${ouro}" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
