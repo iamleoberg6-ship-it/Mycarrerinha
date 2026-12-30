@@ -683,6 +683,18 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<text x="13" y="22.6" ${F} font-size="8">29</text>`
       + `<path d="${E}" fill="none" stroke="#FFFFFF" stroke-width="${borda}"/>`;
   }
+  // Lense: escudo dividido na diagonal, amarelo em cima e vermelho embaixo; na parte vermelha o nome bem grande
+  // acompanhando a diagonal e, na parte amarela, duas torres brancas
+  if (chave === "FR-LEN") {
+    const E = FORMAS[0], am = "#FFE600", vm = "#E30613";
+    const torre = (x: number, y: number) => `<path d="M${x - 1.7} ${y} V${y - 4.4} H${x - 2.1} V${y - 6} H${x - 1.3} V${y - 5.2} H${x - .4} V${y - 6} H${x + .4} V${y - 5.2} H${x + 1.3} V${y - 6} H${x + 2.1} V${y - 4.4} H${x + 1.7} V${y} Z" fill="#FFFFFF" stroke="${TINTA}" stroke-width=".35" stroke-linejoin="round"/>`
+      + `<path d="M${x - .5} ${y} V${y - 1.4} Q${x} ${y - 2.1} ${x + .5} ${y - 1.4} V${y} Z" fill="${TINTA}"/>`;
+    return `<defs><clipPath id="escLEN"><path d="${E}"/></clipPath></defs><path d="${E}" fill="${am}"/>`
+      + `<g clip-path="url(#escLEN)"><path d="M26 0 V30 H0 V27 Z" fill="${vm}"/></g>`
+      + `${torre(6.2, 14.2)}${torre(11.2, 10.8)}`
+      + `<text transform="translate(16.2 20.4) rotate(-46)" x="0" y="0" text-anchor="middle" font-family="Big Shoulders Display, Arial Black, sans-serif" font-weight="900" font-size="6.4" textLength="17.5" lengthAdjust="spacingAndGlyphs" fill="${am}">${(nome ?? "Lense").toUpperCase()}</text>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
