@@ -724,6 +724,23 @@ export function corpoEscudo(chave: string, c1: string, c2r?: string, nome?: stri
       + `<g clip-path="url(#nNTSi)"><path d="${N}" fill="none" stroke="${am}" stroke-width="1.4" stroke-linejoin="miter" stroke-miterlimit="10"/></g>`
       + `<rect x="1.4" y="2.4" width="23.2" height="25.2" rx=".6" fill="none" stroke="${TINTA}" stroke-width="${borda * 0.8}"/>`;
   }
+  // Loriã: a parte de cima dividida no meio — à esquerda um peixe preto e branco, à direita listras pretas e brancas —
+  // e a parte de baixo toda laranja
+  if (chave === "FR-LOR") {
+    const E = FORMAS[0], la = c1 || "#F58220", pr = "#0A0A0A", meio = 13.4;
+    const listras = Array.from({ length: 5 }, (_, k) => `<rect x="${(13 + k * 2.4).toFixed(2)}" y="0" width="2.44" height="${meio}" fill="${k % 2 ? pr : "#FFFFFF"}"/>`).join("");
+    // peixe de perfil, nadando para a esquerda: corpo branco com contorno preto, cauda e barbatanas pretas, olho e guelra
+    const peixe = `<g stroke="${pr}" stroke-width=".45" stroke-linejoin="round">`
+      + `<path d="M9.6 7.4 L11.8 5.4 L11.4 7.6 L11.8 9.8 Z" fill="${pr}"/>`
+      + `<path d="M2.6 7.6 Q4.6 4.8 7.6 5.6 Q9.2 6.2 10 7.6 Q9.2 9 7.6 9.6 Q4.6 10.4 2.6 7.6 Z" fill="#FFFFFF"/>`
+      + `<path d="M5.4 5.4 Q6.6 3.8 8.2 5.8 Z M6 9.8 L7.2 11 L7.8 9.6 Z" fill="${pr}"/></g>`
+      + `<circle cx="4" cy="7.2" r=".42" fill="${pr}"/><path d="M5.1 6.3 Q5.6 7.6 5.1 8.8" fill="none" stroke="${pr}" stroke-width=".35"/>`;
+    return `<defs><clipPath id="escLOR"><path d="${E}"/></clipPath></defs><g clip-path="url(#escLOR)">`
+      + `<rect x="0" y="0" width="26" height="30" fill="${la}"/><rect x="0" y="0" width="13" height="${meio}" fill="#FFFFFF"/>${listras}`
+      + `<path d="M0 ${meio} H26 M13 0 V${meio}" stroke="${pr}" stroke-width=".6"/></g>`
+      + `<g transform="translate(7.3 7.4) scale(1.02) translate(-7.2 -7.6)">${peixe}</g>`
+      + `<path d="${E}" fill="none" stroke="${TINTA}" stroke-width="${borda}"/>`;
+  }
   // Boca Juniores: escudo azul com uma faixa amarela na horizontal, no meio
   if (chave === "AR-BOC") {
     const E = "M1 1 H25 V14 Q25 24 13 29 Q1 24 1 14 Z";
