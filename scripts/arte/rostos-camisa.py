@@ -28,10 +28,11 @@ for k, f in SRC.items():
     inicio = next((y for y in range(int(hh * 0.45), hh - 20) if col[y:y + 15].mean() > 0.6), int(hh * 0.62))
     xx = np.ones((hh, 1)) * np.arange(ww)[None, :]
     dist = np.clip(np.abs(xx - ww / 2) / (0.2 * ww), 0, 1)
-    lado = hh * 0.5 + (80 if k in ('r18', 'r04', 'r12') else 0)  # cabelo comprido cai nos ombros: o recorte começa abaixo dele
+    lado = hh * 0.5 + (80 if k in ('r18', 'r04', 'r12', 'r25', 'r26') else 0)  # cabelo comprido cai nos ombros: o recorte começa abaixo dele
     comeco = (inicio - 28) * (1 - dist) + lado * dist
     abaixo = np.clip((yy - comeco) / 14, 0, 1)
-    escuro = np.clip((0.22 - lum) / 0.08, 0, 1) * np.clip((dist - 0.45) / 0.2, 0, 1)
+    # camiseta quase preta (r24, r25): o escuro vale no peito todo, não só nas laterais
+    escuro = np.clip((0.22 - lum) / 0.08, 0, 1) * (1 if k in ('r24', 'r25') else np.clip((dist - 0.45) / 0.2, 0, 1))
     m = np.clip(pessoa * 1.2, 0, 1) * np.maximum(cinza, escuro) * abaixo
     mi = Image.fromarray((np.clip(m * 1.6, 0, 1) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
     m = np.array(mi).astype(float) / 255
